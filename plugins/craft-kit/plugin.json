@@ -1,12 +1,12 @@
 {
   "name": "craft-kit",
-  "displayName": "Craft Kit — Antigravity Engineering Shop",
+  "displayName": "Craft Kit — Antigravity Engineering Team",
   "version": "0.1.0",
-  "description": "Antigravity Engineering Shop plugin (CTO / Head Engineering & Crafters): reads Client .handoff/ briefs and behavioral specs, builds milestones via runtime-configured Orchestrator models with partner-model support, runs tamper/ratchet/suite gates, and delivers clean commits back to client-kit.",
+  "description": "Antigravity Engineering Team plugin (Proposition B): AGY-Gemini Carbon High Architect + Neon/Helium Orchestrator Crafters, plus AGY-Claude Engineering Staff Reviewer for Design Review, pre-delivery side reviews, and architecture health checks.",
   "author": "Adrien Lamoureux",
   "suggestedPrompts": [
+    "Run /architect for the active milestone",
     "Craft the active milestone from .handoff/brief.md",
-    "Remediate the rejected milestone using .handoff/verdict.md",
-    "Check .handoff/ status and remaining quota"
+    "Check .handoff/ status and AGY-Gemini / AGY-Claude pools"
   ]
 }

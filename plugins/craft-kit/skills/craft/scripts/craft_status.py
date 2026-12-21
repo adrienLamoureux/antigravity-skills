@@ -107,13 +107,17 @@ def main(argv: Optional[list] = None) -> int:
     print(f"{data.get('slug')}: {cur['id']} ({cur['state']}, round {cur['round']}/{cur['max_rounds']}) — {cur['outcome']}")
     if cur.get("requirements"):
         print(f"requirements: {', '.join(cur['requirements'])}")
-    if cur["state"] == "rejected":
-        print("next: read .handoff/verdict.md and run /remediate")
+    if cur["state"] == "architect":
+        print("next: AGY-Gemini (Carbon High) -> run /architect (docs/architecture.md + ADR)")
+    elif cur["state"] == "design-review":
+        print("next: AGY-Claude -> run Design Review (.handoff/design-review.md)")
+    elif cur["state"] == "rejected":
+        print("next: AGY-Gemini -> read .handoff/verdict.md and run /remediate")
     elif cur["state"] == "ready-for-shop":
-        print("next: read .handoff/brief.md and run /craft")
+        print("next: AGY-Gemini (Neon High + Helium Medium) -> read .handoff/brief.md and run /craft")
     if pools is not None:
-        print(f"gemini pool: {_format_pool(pools['gemini'])}")
-        print(f"partner pool: {_format_pool(pools['partner'])}")
+        print(f"AGY-Gemini pool: {_format_pool(pools['gemini'])}")
+        print(f"AGY-Claude (partner) pool: {_format_pool(pools['partner'])}")
     return 0
 
 

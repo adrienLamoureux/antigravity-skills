@@ -11,7 +11,10 @@
 | `.handoff/delivery.md` | Shop | Summary, requirement-to-test mapping, commands run, ADRs |
 | `.handoff/verdict.md` | Client | `ACCEPTED` or `REJECTED` with observable failures |
 
-State transitions owned by the Shop: `ready-for-shop -> delivered` and `rejected -> delivered`.
-All other transitions belong to `client-kit`.
+State transitions owned by the Antigravity Engineering Team:
+- `architect -> design-review` (`AGY-Gemini` Carbon High wrote `docs/architecture.md` + ADR)
+- `design-review -> ready-for-shop` (`AGY-Claude` wrote `.handoff/design-review.md`, or skipped non-blockingly)
+- `ready-for-shop -> delivered` and `rejected -> delivered` (`AGY-Gemini` Crafters passed `craft_check.py`)
+All other transitions belong to **`Claude Code`** (`client-kit`).
 
-Role bindings (model slugs, efforts, and optional partner-model overflow) live strictly in runtime config (Antigravity Orchestrator Settings, `agy --settings`, or `shop_loop.py` CLI flags) — never inside skill or rule files.
+Role bindings (model slugs and efforts) live strictly in runtime config — never hardcoded inside skill or rule files.

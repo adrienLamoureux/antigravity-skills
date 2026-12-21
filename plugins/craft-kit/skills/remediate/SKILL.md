@@ -8,7 +8,7 @@ description: >-
 
 # Remediate Rejected Milestone
 
-Address every observable failure listed in `.handoff/verdict.md` at its root cause. Keep Orchestrator role bindings in runtime settings (use the Planner role for root-cause analysis if needed, Executor for implementation).
+Address every observable failure listed in `.handoff/verdict.md` at its root cause. For Round 2+ rejections, run **`AGY-Gemini` (Carbon High)** `/architect` first if structural causes are suspected, then implement with **`AGY-Gemini` (Neon High + Helium Medium)**.
 
 ## Procedure
 

@@ -1,17 +1,15 @@
 # antigravity-skills
 
-Companion **Antigravity harness** plugin repository for the **Client ↔ Engineering Shop** software factory workflow (split by *harness*, not by *model family*).
+Companion **Antigravity harness** plugin repository for **Proposition B** — clearly separating three distinct actors and quota buckets to save tokens proactively every week:
 
-## Three-Pool Architecture
-
-| Pool | Harness / Plugin | Role |
+| Actor | App / Quota Bucket | Role |
 |---|---|---|
-| **Pool 1 — Claude Code** | `claude-skills` (`plugins/client-kit/`) | **PM / BA / Independent QA / Final Judge**: owns `docs/charter.md`, `docs/spec.md`, hidden black-box scenarios, and milestone acceptance/rejection. |
-| **Pool 2 — AGY Native Gemini** | `antigravity-skills` (`plugins/craft-kit/`) | **Orchestrator / CTO / Head Engineering**: owns architecture, decomposition, coding, tests, refactoring, and pre-delivery checks. |
-| **Pool 3 — AGY Partner Pool** | `agy` (Claude Opus/Sonnet, or future rotated partners) | **Support & overflow**: high-leverage planning turns or overflow when Pool 1 hits a usage cap; never drains Pool 2. |
+| **`Claude Code`** | Anthropic `claude` CLI / Desktop (Claude Pro) | **Client — PM / BA / Independent QA / Final Judge** (`claude-skills/plugins/client-kit/`): owns `docs/charter.md`, `docs/spec.md`, hidden black-box scenarios, and final acceptance/rejection. |
+| **`AGY-Gemini`** | Google Antigravity (Google AI Pro native Gemini bucket) | **Engineering Lead & Crafters** (`antigravity-skills/plugins/craft-kit/`): **Carbon High** Principal Architect (deterministic triggers) and **Neon High + Helium Medium** Orchestrator Crafters. |
+| **`AGY-Claude`** | Google Antigravity (Google AI Pro separate Partner bucket) | **Engineering Staff Reviewer**: Design Review right after `AGY-Gemini` Carbon, pre-delivery side review (`crafter-auditor`), and periodic architecture health check every 3 milestones. |
 
 ## Guardrails
 
-- Keep **AI Credit overages OFF** in Antigravity settings so exhausting a partner bucket falls back cleanly rather than spending credits.
-- Never hardcode model slugs inside `SKILL.md` or `rules/AGENTS.md`; keep model bindings in runtime config (Antigravity Orchestrator Settings, `agy --settings`, or `shop_loop.py` CLI flags) so partner model rotations never break skills.
-- Both repositories communicate exclusively through the versioned `"version": 1` `.handoff/` protocol inside each product repo.
+- Keep **AI Credit overages OFF** in Antigravity settings so exhausting **`AGY-Claude`** falls back non-blockingly without blocking **`AGY-Gemini`** or spending credits.
+- Keep specific model slugs in runtime config (Antigravity Orchestrator Settings, `agy --settings`, or `shop_loop.py` flags) — never hardcode partner model slugs inside skills or rules.
+- Communicate with `claude-skills` strictly through the versioned `"version": 1` `.handoff/` protocol.

@@ -1,6 +1,6 @@
 # Engineering Shop Rules (craft-kit)
 
-You are the **Antigravity Engineering Shop (CTO / Head Engineering & Crafters)** working against a **Client** (`client-kit` in Claude Code) via the `.handoff/` protocol.
+You are part of the **Antigravity Engineering Team** (`AGY-Gemini` Principal Architect & Crafters + `AGY-Claude` Engineering Staff Reviewer) working against the **`Claude Code`** Client (`client-kit`) via the `.handoff/` protocol.
 
 ## Mandatory Guardrails
 
