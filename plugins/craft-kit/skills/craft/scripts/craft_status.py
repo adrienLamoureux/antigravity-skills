@@ -94,27 +94,33 @@ def main(argv: Optional[list] = None) -> int:
         print(f"craft_status: missing {mpath}", file=sys.stderr)
         return 2
     data = json.loads(mpath.read_text(encoding="utf-8"))
+    accepted_count = sum(1 for m in data.get("milestones", []) if m.get("state") == "accepted")
     cur = next((m for m in data.get("milestones", []) if m.get("state") != "accepted"), None)
     usage = None if a.no_usage else read_usage()
     pools = None if usage is None else summarize_usage(usage)
 
     if a.json:
-        print(json.dumps({"slug": data.get("slug"), "current": cur, "usage": usage, "pools": pools}, indent=2))
+        print(json.dumps({
+            "slug": data.get("slug"),
+            "accepted_count": accepted_count,
+            "current": cur,
+            "usage": usage,
+            "pools": pools,
+        }, indent=2))
         return 0
     if cur is None:
-        print(f"{data.get('slug')}: all milestones accepted")
+        print(f"{data.get('slug')}: all milestones accepted ({accepted_count})")
         return 0
     print(f"{data.get('slug')}: {cur['id']} ({cur['state']}, round {cur['round']}/{cur['max_rounds']}) — {cur['outcome']}")
+    print(f"accepted: {accepted_count}/{len(data.get('milestones', []))}")
     if cur.get("requirements"):
         print(f"requirements: {', '.join(cur['requirements'])}")
-    if cur["state"] == "architect":
-        print("next: AGY-Gemini (Carbon High) -> run /architect (docs/architecture.md + ADR)")
-    elif cur["state"] == "design-review":
-        print("next: AGY-Claude -> run Design Review (.handoff/design-review.md)")
+    if cur["state"] in ("ready-for-engineering", "ready-for-shop"):
+        if cur["id"] == "m1" or (accepted_count > 0 and accepted_count % 3 == 0):
+            print("hint (engineering): consider AGY-Gemini /architect + AGY-Claude Design Review before coding")
+        print("next: AGY-Gemini Orchestrator -> read .handoff/brief.md and run /craft")
     elif cur["state"] == "rejected":
-        print("next: AGY-Gemini -> read .handoff/verdict.md and run /remediate")
-    elif cur["state"] == "ready-for-shop":
-        print("next: AGY-Gemini (Neon High + Helium Medium) -> read .handoff/brief.md and run /craft")
+        print("next: AGY-Gemini Orchestrator -> read .handoff/verdict.md and run /remediate")
     if pools is not None:
         print(f"AGY-Gemini pool: {_format_pool(pools['gemini'])}")
         print(f"AGY-Claude (partner) pool: {_format_pool(pools['partner'])}")

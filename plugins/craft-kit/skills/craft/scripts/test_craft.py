@@ -43,7 +43,7 @@ def _init_repo(repo: Path) -> str:
             {
                 "id": "m1",
                 "outcome": "Build demo",
-                "state": "ready-for-shop",
+                "state": "ready-for-engineering",
                 "round": 1,
                 "max_rounds": 3,
                 "requirements": ["R1"],
@@ -111,6 +111,15 @@ class CraftTests(unittest.TestCase):
         pools = craft_status.summarize_usage(raw)
         self.assertEqual([w["name"] for w in pools["gemini"]], ["gemini_five_hour", "five_hour"])
         self.assertEqual([w["name"] for w in pools["partner"]], ["claude_weekly", "third_party_partner"])
+
+    def test_blocks_factory_dir_tamper(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp) / "demo"
+            _init_repo(repo)
+            (repo / ".factory").mkdir()
+            (repo / ".factory/state.json").write_text('{"status":"running"}\n', encoding="utf-8")
+            (repo / ".handoff/app.json").write_text(json.dumps({"kind": "cli", "cli": "python3 app.py"}), encoding="utf-8")
+            self.assertEqual(craft_check.main([str(repo), "--skip-suite"]), 1)
 
     def test_hostile_symlink_app_json_rejected(self) -> None:
         import os

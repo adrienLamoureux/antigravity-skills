@@ -40,7 +40,7 @@ DUP_WINDOW = 6
 LOCAL_HOSTS = ("127.0.0.1", "localhost")
 CODE_SUFFIXES = (".py", ".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx")
 SKIP_DIRS = {".git", ".handoff", "node_modules", "__pycache__", ".venv", "venv", "dist", "build", ".next"}
-PROTECTED_DIRS = (".claude", ".gemini", ".agents", ".git")
+PROTECTED_DIRS = (".claude", ".gemini", ".agents", ".git", ".factory")
 PROTECTED_FILES = (".mcp.json", "claude.md", "claude.local.md", "gemini.md", "agents.md")
 
 SILENCER_RES = (

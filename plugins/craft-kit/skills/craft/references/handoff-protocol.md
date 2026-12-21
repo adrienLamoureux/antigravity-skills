@@ -1,20 +1,20 @@
-# `.handoff/` Protocol (Shared with `client-kit`)
+# `.handoff/` Protocol (Shared with `factory-kit` 1.0.0)
 
 | Path | Owner | Purpose |
 |---|---|---|
-| `docs/charter.md` | Client (approved) | Goal, non-goals, kill criteria, stack, milestones |
-| `docs/spec.md` | Client PM/BA | Numbered behavioral requirements (`R1..Rn`), public contract |
-| `docs/map.md` | Script | Auto-generated repo map (do not edit) |
-| `.handoff/milestone.json` | Shared state | Milestone state, round, baseline SHA-256 hashes, last verify |
-| `.handoff/brief.md` | Client | Current milestone brief |
-| `.handoff/app.json` | Shop | Build, start/CLI, localhost URL, ready path, `suite` command |
-| `.handoff/delivery.md` | Shop | Summary, requirement-to-test mapping, commands run, ADRs |
-| `.handoff/verdict.md` | Client | `ACCEPTED` or `REJECTED` with observable failures |
+| `docs/charter.md` | Client (`factory-kit`, approved) | Goal, non-goals, kill criteria, stack, milestones |
+| `docs/spec.md` | Client (`factory-kit`) | Numbered behavioral requirements (`R1..Rn`), public contract |
+| `docs/map.md` | Script (`factory_tool.py`) | Auto-generated repo map (do not edit) |
+| `.handoff/milestone.json` | Shared state | Milestone state, round, `accepted_count`, baseline SHA-256 hashes, last verify |
+| `.handoff/brief.md` | Client (`factory-kit`) | Purely behavioral milestone brief |
+| `.handoff/app.json` | Engineering (`craft-kit`) | Build, start/CLI, localhost URL, ready path, `suite` command |
+| `.handoff/delivery.md` | Engineering (`craft-kit`) | Summary, requirement-to-test mapping, commands run |
+| `.handoff/verdict.md` | Client (`factory-kit`) | `ACCEPTED` or `REJECTED` with observable failures |
 
-State transitions owned by the Antigravity Engineering Team:
-- `architect -> design-review` (`AGY-Gemini` Carbon High wrote `docs/architecture.md` + ADR)
-- `design-review -> ready-for-shop` (`AGY-Claude` wrote `.handoff/design-review.md`, or skipped non-blockingly)
-- `ready-for-shop -> delivered` and `rejected -> delivered` (`AGY-Gemini` Crafters passed `craft_check.py`)
-All other transitions belong to **`Claude Code`** (`client-kit`).
+State transitions owned by **`craft-kit`** (`AGY-Gemini` Orchestrator):
+- `ready-for-engineering -> delivered` (also supports legacy `ready-for-shop`)
+- `rejected -> delivered`
 
-Role bindings (model slugs and efforts) live strictly in runtime config — never hardcoded inside skill or rule files.
+Internal Engineering steps (`/architect`, `AGY-Claude` Design Review, pre-delivery side review, 3-milestone health check) are **invisible to `factory-kit`** and invoked solely at the **`AGY-Gemini` Orchestrator's** discretion.
+
+Protected directories (never touch): `.factory/`, `.claude/`, `.gemini/`, `.agents/`, `.git/`.
