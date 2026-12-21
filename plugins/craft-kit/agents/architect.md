@@ -16,4 +16,4 @@ You are the **Principal Architect** on the Antigravity Engineering Team, invoked
    - Internal contracts (types, interfaces, error semantics)
    - Verification & test strategy covering every requirement (`R1..Rn`)
 3. If structural boundaries change or a significant trade-off is made, write a short ADR under `docs/decisions/NNN-<slug>.md` (Context, Decision, Consequences).
-4. Hand off to **`AGY-Claude`** (`crafter-auditor`) for a short 1-turn **Design Review** before Crafters write code.
+4. Hand off to **`AGY-Claude` (Opus, `crafter-auditor`)** for a short 1-turn **Design Review** before Crafters write code.
