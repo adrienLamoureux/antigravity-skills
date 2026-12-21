@@ -1,0 +1,104 @@
+"""Unit tests for craft_check.py and craft_status.py (stdlib only)."""
+from __future__ import annotations
+
+import hashlib
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+
+import craft_check  # noqa: E402
+import craft_status  # noqa: E402
+
+
+def _sha(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _init_repo(repo: Path) -> str:
+    repo.mkdir(parents=True, exist_ok=True)
+    subprocess.run(["git", "init", "-b", "main"], cwd=str(repo), check=True, capture_output=True)
+    subprocess.run(["git", "config", "user.name", "t"], cwd=str(repo), check=True, capture_output=True)
+    subprocess.run(["git", "config", "user.email", "t@local"], cwd=str(repo), check=True, capture_output=True)
+    (repo / ".gitignore").write_text(".handoff/\n__pycache__/\n", encoding="utf-8")
+    (repo / "docs").mkdir()
+    (repo / "docs/charter.md").write_text("# Demo\n", encoding="utf-8")
+    (repo / "docs/spec.md").write_text("# Spec\n- **R1**: Works.\n", encoding="utf-8")
+    (repo / "tests").mkdir()
+    (repo / "tests/test_base.py").write_text("import unittest\nclass T(unittest.TestCase):\n    def test_ok(self): self.assertTrue(True)\n", encoding="utf-8")
+    subprocess.run(["git", "add", "-A"], cwd=str(repo), check=True, capture_output=True)
+    subprocess.run(["git", "commit", "-q", "-m", "init"], cwd=str(repo), check=True, capture_output=True)
+    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=str(repo), capture_output=True, text=True, check=True).stdout.strip()
+    handoff = repo / ".handoff"
+    handoff.mkdir()
+    state = {
+        "version": 1,
+        "slug": "demo",
+        "milestones": [
+            {
+                "id": "m1",
+                "outcome": "Build demo",
+                "state": "ready-for-shop",
+                "round": 1,
+                "max_rounds": 3,
+                "requirements": ["R1"],
+                "baseline": {
+                    "head": head,
+                    "files": {
+                        "docs/charter.md": _sha(repo / "docs/charter.md"),
+                        "docs/spec.md": _sha(repo / "docs/spec.md"),
+                        "tests/test_base.py": _sha(repo / "tests/test_base.py"),
+                    },
+                    "protected": {},
+                },
+            }
+        ],
+    }
+    (handoff / "milestone.json").write_text(json.dumps(state, indent=2), encoding="utf-8")
+    return head
+
+
+class CraftTests(unittest.TestCase):
+    def test_pass_and_mark_delivered(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp) / "demo"
+            _init_repo(repo)
+            (repo / "app.py").write_text("def double(n):\n    return n * 2\n", encoding="utf-8")
+            (repo / ".handoff/app.json").write_text(
+                json.dumps({"kind": "cli", "cli": "python3 app.py", "suite": "python3 -m unittest discover -s tests"}),
+                encoding="utf-8",
+            )
+            subprocess.run(["git", "add", "app.py"], cwd=str(repo), check=True, capture_output=True)
+            subprocess.run(["git", "commit", "-q", "-m", "feat: add double"], cwd=str(repo), check=True, capture_output=True)
+
+            rc = craft_check.main([str(repo), "--mark-delivered"])
+            self.assertEqual(rc, 0)
+            state = json.loads((repo / ".handoff/milestone.json").read_text(encoding="utf-8"))
+            self.assertEqual(state["milestones"][0]["state"], "delivered")
+            self.assertEqual(craft_status.main([str(repo), "--no-usage"]), 0)
+
+    def test_blocks_tamper_and_deploy(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp) / "demo"
+            _init_repo(repo)
+            (repo / "docs/spec.md").write_text("# Tampered\n", encoding="utf-8")
+            (repo / ".handoff/app.json").write_text(json.dumps({"kind": "cli", "cli": "cdk deploy"}), encoding="utf-8")
+            self.assertEqual(craft_check.main([str(repo), "--skip-suite"]), 1)
+
+    def test_blocks_silencer_and_complexity(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp) / "demo"
+            _init_repo(repo)
+            branches = "\n".join(f"    if x == {i}:\n        return {i}" for i in range(12))
+            (repo / "bad.py").write_text(f"def messy(x):\n{branches}\n    return -1  # type: ignore\n", encoding="utf-8")
+            (repo / ".handoff/app.json").write_text(json.dumps({"kind": "cli", "cli": "python3 bad.py"}), encoding="utf-8")
+            self.assertEqual(craft_check.main([str(repo), "--skip-suite"]), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,44 @@
+# Delivery Templates
+
+## `.handoff/app.json`
+
+CLI app:
+```json
+{
+  "kind": "cli",
+  "cli": "python3 -m app",
+  "suite": "python3 -m unittest discover -s tests"
+}
+```
+
+HTTP app:
+```json
+{
+  "kind": "http",
+  "build": "npm run build",
+  "start": "npm run start",
+  "url": "http://127.0.0.1:4173",
+  "ready": "/",
+  "ready_timeout_s": 60,
+  "suite": "npm test"
+}
+```
+
+## `.handoff/delivery.md`
+
+```markdown
+# Delivery — <milestone-id> (round <n>)
+
+## Summary
+Concise summary of what was built.
+
+## Requirement Coverage
+- **R1**: implemented in `<module>`, verified by `<test>`
+- **R2**: implemented in `<module>`, verified by `<test>`
+
+## Commands Run
+- `<suite command>` → pass
+
+## Architecture Decisions (ADRs)
+- Brief note on any key trade-off or boundary introduced.
+```
