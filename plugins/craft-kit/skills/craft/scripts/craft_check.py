@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Standalone pre-flight check for the Gemini Engineering Shop (craft-kit).
+"""Standalone pre-flight check for the Antigravity Engineering Shop (craft-kit).
 
 Verifies before handing a milestone back to client-kit:
   1. Tamper guard: docs/charter.md, docs/spec.md, pre-existing tests, and agent configs match baseline.
@@ -19,8 +19,10 @@ import json
 import os
 import re
 import shlex
+import stat
 import subprocess
 import sys
+import tempfile
 from collections import defaultdict
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
@@ -66,6 +68,50 @@ VERCEL_SAFE = ("dev", "build")
 SHELLS = ("sh", "bash", "zsh", "dash")
 WRAPPERS = ("env", "sudo", "time", "nohup", "command", "exec", "nice")
 SEPARATOR_CHARS = set(";&|()")
+
+
+def _read_own(path: Path, limit: Optional[int] = None) -> Optional[bytes]:
+    """Read a regular file without following symlinks or blocking on FIFO pipes."""
+    try:
+        fd = os.open(str(path), os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    except OSError:
+        return None
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            return None
+        chunks: List[bytes] = []
+        left = limit
+        while left is None or left > 0:
+            chunk = os.read(fd, 1 << 20 if left is None else min(left, 1 << 20))
+            if not chunk:
+                break
+            chunks.append(chunk)
+            left = None if left is None else left - len(chunk)
+        return b"".join(chunks)
+    except OSError:
+        return None
+    finally:
+        os.close(fd)
+
+
+def _write_own(path: Path, text: str, mode: int = 0o600) -> None:
+    """Write atomically via a random temp filename; refuse symlink parent directory."""
+    if path.parent.is_symlink():
+        raise ValueError(f"refusing to write through symlink directory: {path.parent}")
+    fd, tmp = tempfile.mkstemp(prefix=f".{path.name}-", suffix=".tmp", dir=str(path.parent))
+    try:
+        with os.fdopen(fd, "wb") as fh:
+            os.fchmod(fh.fileno(), mode)
+            fh.write(text.encode("utf-8"))
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
 
 
 def _sha256(path: Path) -> str:
@@ -197,11 +243,14 @@ def check_tamper(repo: Path, baseline: Dict[str, object]) -> List[str]:
 
 def check_app(repo: Path) -> Tuple[Optional[dict], List[str]]:
     path = repo / HANDOFF_DIR / APP_FILE
-    if not path.is_file():
+    if not os.path.lexists(path):
         return None, [f"missing {HANDOFF_DIR}/{APP_FILE}"]
+    raw = _read_own(path, limit=1 << 20)
+    if raw is None:
+        return None, [f"{APP_FILE} must be a regular file (not a symlink or pipe)"]
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as exc:
+        data = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, ValueError) as exc:
         return None, [f"invalid {APP_FILE}: {exc}"]
     if not isinstance(data, dict) or data.get("kind") not in ("cli", "http"):
         return None, ['app.json: "kind" must be "cli" or "http"']
@@ -359,10 +408,14 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     repo = Path(a.repo).resolve()
     mpath = repo / HANDOFF_DIR / MILESTONE_FILE
-    if not mpath.is_file():
+    if not os.path.lexists(mpath):
         print(f"craft_check: missing {mpath}", file=sys.stderr)
         return 2
-    data = json.loads(mpath.read_text(encoding="utf-8"))
+    mraw = _read_own(mpath, limit=4 << 20)
+    if mraw is None:
+        print(f"craft_check: {mpath} must be a regular file (not a symlink or pipe)", file=sys.stderr)
+        return 2
+    data = json.loads(mraw.decode("utf-8"))
     cur = next((m for m in data.get("milestones", []) if m.get("state") != "accepted"), None)
     if cur is None:
         print("craft_check: all milestones accepted")
@@ -390,9 +443,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             print(f"craft_check: commit all changes before --mark-delivered ({', '.join(dirty[:5])})", file=sys.stderr)
             return 1
         cur["state"] = "delivered"
-        tmp = mpath.with_name(mpath.name + ".tmp")
-        tmp.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
-        os.replace(tmp, mpath)
+        _write_own(mpath, json.dumps(data, indent=2) + "\n")
         print(f"craft_check {cur['id']}: PASS (marked delivered)")
     else:
         print(f"craft_check {cur['id']}: PASS")

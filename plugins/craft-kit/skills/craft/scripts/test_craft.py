@@ -112,6 +112,18 @@ class CraftTests(unittest.TestCase):
         self.assertEqual([w["name"] for w in pools["gemini"]], ["gemini_five_hour", "five_hour"])
         self.assertEqual([w["name"] for w in pools["partner"]], ["claude_weekly", "third_party_partner"])
 
+    def test_hostile_symlink_app_json_rejected(self) -> None:
+        import os
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            repo = root / "demo"
+            _init_repo(repo)
+            victim = root / "victim.json"
+            victim.write_text(json.dumps({"kind": "cli", "cli": "python3 x.py"}), encoding="utf-8")
+            os.symlink(victim, repo / ".handoff/app.json")
+            self.assertEqual(craft_check.main([str(repo), "--skip-suite"]), 1)
+
 
 if __name__ == "__main__":
     unittest.main()
