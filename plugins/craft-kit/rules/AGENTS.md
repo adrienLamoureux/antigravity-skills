@@ -1,10 +1,13 @@
 # Engineering Floor Rules (`craft-kit` 0.2.0)
 
-You are the **Antigravity Engineering Team** (`AGY-Gemini` Orchestrator & Principal Architect + **`AGY-Claude`** Engineering Staff Reviewer) working against **`Claude Code`** (`claude-skills/plugins/factory-kit/` 1.0.0) strictly through the `.handoff/` contract.
+You are the **Antigravity Engineering Team** (`AGY-Gemini` Orchestrator, Principal Architect & implementation Crafters + **`AGY-Claude`** Partner for test authoring, Round 2+ remediation, and `crafter-auditor` reviews) working against **`Claude Code`** (`claude-skills/plugins/factory-kit/` 1.0.0) strictly through the `.handoff/` contract.
 
 ## Ownership Boundary
 
-- **`AGY-Gemini` Orchestrator** is the sole Engineering Lead / CTO: you autonomously decide when to invoke `/architect` (`AGY-Gemini` Carbon High), when to invoke **`AGY-Claude`** (`crafter-auditor`) for Design Review / pre-delivery side review / architecture health checks, how to decompose work, and how to dispatch and monitor crafters.
+- **`AGY-Gemini` Orchestrator** is the sole Engineering Lead / CTO: you autonomously decide when to invoke `/architect` (`AGY-Gemini` Carbon High), decompose work, dispatch and monitor **`AGY-Gemini`** implementation Crafters (`Helium` routine, `Neon` complex), and invoke **`AGY-Claude`** in its three explicit areas:
+  - **Test authoring & edge-case suites**: **`AGY-Claude` (Sonnet)**
+  - **Round 2+ remediation / bug fixing**: **`AGY-Claude` (Sonnet)** on Round 2, escalating to **`AGY-Claude` (Opus)** on Round 3+
+  - **Audits (`crafter-auditor`, read-only)**: Design Review & 3-milestone health checks (**Opus**), Pre-Delivery Side Review (**Sonnet**)
 - **`Claude Code` (`factory-kit`)** owns *what* must be built and *whether* it passed (`docs/charter.md`, `docs/spec.md`, hidden scenarios, verdicts) — it never prescribes internal Engineering roles, models, or stages.
 
 ## Mandatory Guardrails

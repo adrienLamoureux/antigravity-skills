@@ -5,8 +5,8 @@ Companion **Antigravity harness** plugin repository (`craft-kit` 0.2.0) pairing 
 | Actor | App / Quota Bucket | Ownership |
 |---|---|---|
 | **`Claude Code`** (`factory-kit` 1.0) | Anthropic `claude` CLI / Desktop (Claude Pro) | **Client — PM / BA / Independent QA / Final Judge**: owns `docs/charter.md`, `docs/spec.md`, hidden scenarios, verification, and verdicts. Never assumes internal Engineering structure. |
-| **`AGY-Gemini`** (`craft-kit` 0.2) | Google Antigravity (Google AI Pro native Gemini bucket) | **Engineering Lead & Crafters**: **Orchestrator** self-triages architecture (Carbon High), reviews, decomposition, crafter dispatch, and monitoring on `factory/<mid>`. |
-| **`AGY-Claude`** (`craft-kit` 0.2) | Google Antigravity (Google AI Pro separate Partner bucket) | **Engineering Staff Reviewer**: invoked at `AGY-Gemini` Orchestrator's discretion for Design Review, pre-delivery side review, and periodic architecture health checks (non-blocking if low quota). |
+| **`AGY-Gemini`** (`craft-kit` 0.2) | Google Antigravity (Google AI Pro native Gemini bucket) | **Engineering Lead & Implementation Crafters**: **Orchestrator** self-triages architecture (`Carbon High`), decomposition, implementation crafter dispatch (`Helium`/`Neon`), and monitoring on `factory/<mid>`. |
+| **`AGY-Claude`** (`craft-kit` 0.2) | Google Antigravity (Google AI Pro separate Partner bucket) | **Tests, Remediation & Audits**: **test authoring & edge-case suites** (`Sonnet`), **Round 2+ remediation** (`Sonnet` -> `Opus` escalation on Round 3+), and read-only **`crafter-auditor`** reviews (`Opus` for Design Review & 3-milestone health checks, `Sonnet` for pre-delivery side review). |
 
 ## How It Interacts with `factory-kit` 1.0
 
@@ -19,8 +19,8 @@ flowchart TB
     subgraph Floor["antigravity-skills / craft-kit 0.2 (Google AI Pro)"]
         Orch["AGY-Gemini Orchestrator (sole Engineering Lead / CTO)"]
         Arch["AGY-Gemini Carbon High (/architect: docs/architecture.md + ADR)"]
-        Rev["AGY-Claude Partner (Design Review, side review, 3-milestone health check)"]
-        Craft["AGY-Gemini Neon High + Helium Medium Crafters (branch factory/mid)"]
+        Rev["AGY-Claude Partner (Opus: Design Review & 3m health; Sonnet: side review, tests, R2 fix -> Opus R3+)"]
+        Craft["AGY-Gemini Neon High + Helium Medium Implementation Crafters (branch factory/mid)"]
     end
 
     Human -->|"approve charter"| Client
@@ -29,7 +29,7 @@ flowchart TB
     Orch -->|"self-triages"| Arch
     Arch --> Rev
     Orch --> Craft
-    Craft -->|"optional non-blocking"| Rev
+    Craft -->|"side review"| Rev
     Craft -->|"craft_check.py --mark-delivered"| Handoff
     Handoff -->|"verify + hidden scenarios"| Client
 ```

@@ -7,7 +7,9 @@ description: >-
 
 # Remediate Rejected Milestone (`AGY-Gemini` Orchestrator)
 
-Address every observable failure listed in `.handoff/verdict.md` at its root cause. As Engineering Lead, decide whether to invoke **`AGY-Gemini` (Carbon High)** `/architect` first if structural causes are suspected, then dispatch fixes on branch `factory/<mid>`. For localized fixes, skip `/architect` and prefer **`AGY-Gemini` Helium (High/Medium)** for the fix and regression-test Crafter to conserve Neon quota.
+Address every observable failure listed in `.handoff/verdict.md` at its root cause. As Engineering Lead, decide whether to invoke **`AGY-Gemini` (Carbon High)** `/architect` first if structural causes are suspected (skip for localized fixes), then dispatch fixes on branch `factory/<mid>`:
+- **Round 2 remediation** (root-cause fix + regression test): assign to **`AGY-Claude` (Sonnet)**.
+- **Round 3+ escalation** (if Round 2 fails): escalate to **`AGY-Claude` (Opus)**.
 
 ## Procedure
 
@@ -19,6 +21,6 @@ Address every observable failure listed in `.handoff/verdict.md` at its root cau
    - Fix the root cause cleanly while respecting `docs/charter.md`, `docs/spec.md`, protected folders (including `.factory/`), and all pre-existing tests.
 4. Update `.handoff/delivery.md` with what changed in this round.
 5. Run `python3 -I ../craft/scripts/craft_check.py .` until it exits `0`.
-6. Optionally run **`AGY-Claude`** (`crafter-auditor`) for a quick side review before handing back.
+6. Optionally run **`AGY-Claude` (Sonnet)** (`crafter-auditor`) for a quick pre-delivery side review before handing back.
 7. Commit all changes (`git status` must be clean), then mark delivered:
    `python3 -I ../craft/scripts/craft_check.py . --mark-delivered`
