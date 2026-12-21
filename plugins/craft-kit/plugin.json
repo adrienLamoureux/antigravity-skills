@@ -1,8 +1,8 @@
 {
   "name": "craft-kit",
-  "displayName": "Craft Kit — Engineering Shop",
+  "displayName": "Craft Kit — Antigravity Engineering Shop",
   "version": "0.1.0",
-  "description": "Engineering Shop plugin for Antigravity (Gemini Orchestrator): reads Client .handoff/ briefs and behavioral specs, builds milestones freely, runs tamper/ratchet/suite pre-flight checks, and delivers clean commits back to client-kit.",
+  "description": "Antigravity Engineering Shop plugin (CTO / Head Engineering & Crafters): reads Client .handoff/ briefs and behavioral specs, builds milestones via runtime-configured Orchestrator models with partner-model support, runs tamper/ratchet/suite gates, and delivers clean commits back to client-kit.",
   "author": "Adrien Lamoureux",
   "suggestedPrompts": [
     "Craft the active milestone from .handoff/brief.md",

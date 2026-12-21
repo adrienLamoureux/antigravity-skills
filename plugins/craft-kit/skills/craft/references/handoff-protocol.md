@@ -13,3 +13,5 @@
 
 State transitions owned by the Shop: `ready-for-shop -> delivered` and `rejected -> delivered`.
 All other transitions belong to `client-kit`.
+
+Role bindings (model slugs, efforts, and optional partner-model overflow) live strictly in runtime config (Antigravity Orchestrator Settings, `agy --settings`, or `shop_loop.py` CLI flags) — never inside skill or rule files.

@@ -8,7 +8,7 @@ description: >-
 
 # Remediate Rejected Milestone
 
-Address every observable failure listed in `.handoff/verdict.md` at its root cause.
+Address every observable failure listed in `.handoff/verdict.md` at its root cause. Keep Orchestrator role bindings in runtime settings (use the Planner role for root-cause analysis if needed, Executor for implementation).
 
 ## Procedure
 

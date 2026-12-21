@@ -1,18 +1,21 @@
 ---
 name: craft
 description: >-
-  Build the active milestone from .handoff/brief.md and docs/spec.md as the Gemini Engineering Shop.
-  Use when a repo has .handoff/milestone.json in state ready-for-shop or when the user asks to craft
-  or deliver a milestone for client-kit.
+  Build the active milestone from .handoff/brief.md and docs/spec.md as the Antigravity
+  Engineering Shop (CTO / Head Engineering & Crafters). Use when a repo has
+  .handoff/milestone.json in state ready-for-shop or when the user asks to craft or deliver a
+  milestone for client-kit.
 ---
 
 # Craft Milestone (Engineering Shop)
 
-Optimized for **Antigravity Orchestrator mode**: let the planner model (Gemini 4 Neon/Carbon) design the architecture, decomposition, and verification strategy, and let the executor model (Gemini Helium) implement, test, and refactor in a warm cache.
+Optimized for **Antigravity Orchestrator mode** with role-based model bindings configured at runtime (never hardcoded here):
+- **Planner (CTO / Architect):** explores dependencies, designs architecture and verification strategy, and handles re-planning on friction. A partner model may be configured for short planning/support turns when available, falling back cleanly to a native reasoning model if exhausted or rotated.
+- **Executor (Crafter):** carries out edits, unit/integration tests, and refactors on the warm session cache.
 
 ## Procedure
 
-1. Check current status and (if available) quota:
+1. Check current status and (if available) native + partner quota pools:
    `python3 -I ./scripts/craft_status.py .`
 2. Read `.handoff/brief.md`, `docs/charter.md`, `docs/spec.md`, and `docs/map.md` (if present).
    Reference: [handoff-protocol.md](./references/handoff-protocol.md).

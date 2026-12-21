@@ -99,6 +99,19 @@ class CraftTests(unittest.TestCase):
             (repo / ".handoff/app.json").write_text(json.dumps({"kind": "cli", "cli": "python3 bad.py"}), encoding="utf-8")
             self.assertEqual(craft_check.main([str(repo), "--skip-suite"]), 1)
 
+    def test_summarize_usage_splits_gemini_and_partner_pools(self) -> None:
+        raw = {
+            "windows": [
+                {"name": "gemini_five_hour", "remaining_fraction": 0.8},
+                {"name": "five_hour", "remaining_fraction": 0.65},
+                {"name": "claude_weekly", "provider": "anthropic", "remaining_fraction": 0.25},
+                {"name": "third_party_partner", "remaining_fraction": 0.5},
+            ]
+        }
+        pools = craft_status.summarize_usage(raw)
+        self.assertEqual([w["name"] for w in pools["gemini"]], ["gemini_five_hour", "five_hour"])
+        self.assertEqual([w["name"] for w in pools["partner"]], ["claude_weekly", "third_party_partner"])
+
 
 if __name__ == "__main__":
     unittest.main()
