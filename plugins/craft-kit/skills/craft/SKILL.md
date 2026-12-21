@@ -25,6 +25,8 @@ You are the sole Engineering Lead for the active milestone (`ready-for-engineeri
 4. Create or checkout the milestone branch:
    `git checkout -B factory/<mid>`
 5. Decompose, dispatch, and monitor **`AGY-Gemini`** Crafters with logical git commits covering every requirement (`R1..Rn`) from `docs/spec.md`.
+   - **Quota / model tiering:** prefer **`AGY-Gemini` Helium (High/Medium)** for routine Crafter implementation, test authoring, and small incremental milestones; reserve **`AGY-Gemini` Neon (High)** / **`Carbon (High)`** for Orchestration, complex core logic, and `/architect` to stretch Google AI Pro Neon quota.
+   - On small incremental milestones, skip `/architect` and keep subagent fan-out minimal.
 6. Write `.handoff/app.json` and `.handoff/delivery.md` using [delivery-template.md](./references/delivery-template.md).
 7. Run the local pre-flight gate until it exits `0`:
    `python3 -I ./scripts/craft_check.py .`

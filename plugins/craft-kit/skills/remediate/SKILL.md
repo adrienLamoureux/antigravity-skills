@@ -7,7 +7,7 @@ description: >-
 
 # Remediate Rejected Milestone (`AGY-Gemini` Orchestrator)
 
-Address every observable failure listed in `.handoff/verdict.md` at its root cause. As Engineering Lead, decide whether to invoke **`AGY-Gemini` (Carbon High)** `/architect` first if structural causes are suspected, then dispatch fixes on branch `factory/<mid>`.
+Address every observable failure listed in `.handoff/verdict.md` at its root cause. As Engineering Lead, decide whether to invoke **`AGY-Gemini` (Carbon High)** `/architect` first if structural causes are suspected, then dispatch fixes on branch `factory/<mid>`. For localized fixes, skip `/architect` and prefer **`AGY-Gemini` Helium (High/Medium)** for the fix and regression-test Crafter to conserve Neon quota.
 
 ## Procedure
 
