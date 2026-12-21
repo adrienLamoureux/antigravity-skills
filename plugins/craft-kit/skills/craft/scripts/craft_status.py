@@ -15,13 +15,45 @@ from typing import Dict, List, Optional
 
 HANDOFF_DIR = ".handoff"
 MILESTONE_FILE = "milestone.json"
-PARTNER_MARKERS = ("partner", "third", "claude", "anthropic", "gpt", "openai")
+PARTNER_MARKERS = ("partner", "third", "3p", "claude", "anthropic", "gpt", "openai")
+
+
+def _extract_group_buckets(groups: object) -> List[dict]:
+    out: List[dict] = []
+    if not isinstance(groups, list):
+        return out
+    for group in groups:
+        if not isinstance(group, dict):
+            continue
+        group_name = group.get("name")
+        buckets = group.get("buckets") or group.get("windows") or []
+        if not isinstance(buckets, list):
+            continue
+        for bucket in buckets:
+            if not isinstance(bucket, dict):
+                continue
+            win = dict(bucket)
+            if "pool" not in win and isinstance(group_name, str):
+                win["pool"] = group_name
+            out.append(win)
+    return out
 
 
 def _extract_windows(usage_data: object) -> List[dict]:
     if isinstance(usage_data, list):
         raw = usage_data
     elif isinstance(usage_data, dict):
+        cmd = usage_data.get("command")
+        cmd_data = cmd.get("data") if isinstance(cmd, dict) else None
+        top_data = usage_data.get("data")
+        groups = (
+            cmd_data.get("groups") if isinstance(cmd_data, dict) and isinstance(cmd_data.get("groups"), list)
+            else top_data.get("groups") if isinstance(top_data, dict) and isinstance(top_data.get("groups"), list)
+            else usage_data.get("groups") if isinstance(usage_data.get("groups"), list)
+            else None
+        )
+        if groups is not None:
+            return _extract_group_buckets(groups)
         if "remaining_fraction" in usage_data:
             raw = [usage_data]
         else:
@@ -34,7 +66,7 @@ def _extract_windows(usage_data: object) -> List[dict]:
 
 def _is_partner_window(win: dict) -> bool:
     fields = []
-    for key in ("name", "window", "pool", "provider", "model"):
+    for key in ("id", "name", "window", "pool", "provider", "model"):
         val = win.get(key)
         if isinstance(val, str):
             fields.append(val.lower())
@@ -59,7 +91,7 @@ def _format_pool(windows: List[dict]) -> str:
         return "none reported"
     parts = []
     for win in windows:
-        name = str(win.get("name") or win.get("window") or "window")
+        name = str(win.get("id") or win.get("name") or win.get("window") or "window")
         rem = win.get("remaining_fraction")
         if isinstance(rem, (int, float)) and not isinstance(rem, bool):
             parts.append(f"{name}={rem * 100:.0f}%")
@@ -115,7 +147,13 @@ def main(argv: Optional[list] = None) -> int:
     print(f"accepted: {accepted_count}/{len(data.get('milestones', []))}")
     if cur.get("requirements"):
         print(f"requirements: {', '.join(cur['requirements'])}")
-    if cur["state"] in ("ready-for-engineering", "ready-for-shop"):
+    if cur["state"] == "research":
+        print("next: AGY-Gemini Orchestrator -> read .handoff/research-brief.md and run /research")
+    elif cur["state"] == "research-done":
+        print("next: Claude Code (Client PM) -> read .handoff/research.md and write docs/spec.md")
+    elif cur["state"] == "needs-clarification":
+        print("next: Claude Code (Client PM) -> read .handoff/questions.md and resolve")
+    elif cur["state"] in ("ready-for-engineering", "ready-for-shop"):
         if cur["id"] == "m1" or (accepted_count > 0 and accepted_count % 3 == 0):
             print("hint (engineering): consider AGY-Gemini /architect + AGY-Claude Design Review before coding")
         print("next: AGY-Gemini Orchestrator -> read .handoff/brief.md and run /craft")

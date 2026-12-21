@@ -14,13 +14,14 @@ Address every observable failure listed in `.handoff/verdict.md` at its root cau
 ## Procedure
 
 1. Run `python3 -I ../craft/scripts/craft_status.py .` to confirm the milestone is `rejected` and check the round number.
-2. Read `.handoff/verdict.md`, `.handoff/brief.md`, and `docs/spec.md`.
+2. Read `.handoff/verdict.md`, `.handoff/brief.md`, `docs/spec.md`, and `.handoff/answers.md` (if present). If the rejection reveals an ambiguous or contradictory spec requirement, write concrete options to `.handoff/questions.md` and run `python3 -I ../craft/scripts/craft_check.py . --ask-clarification` instead of guessing.
 3. For each failed `SCENARIO:`, tamper violation, suite failure, or ratchet violation:
    - Reproduce the issue locally first.
    - Add a focused regression test covering the real requirement (do NOT hard-code expected outputs).
    - Fix the root cause cleanly while respecting `docs/charter.md`, `docs/spec.md`, protected folders (including `.factory/`), and all pre-existing tests.
-4. Update `.handoff/delivery.md` with what changed in this round.
-5. Run `python3 -I ../craft/scripts/craft_check.py .` until it exits `0`.
-6. Optionally run **`AGY-Claude` (Sonnet)** (`crafter-auditor`) for a quick pre-delivery side review before handing back.
-7. Commit all changes (`git status` must be clean), then mark delivered:
+4. On UI (`web` / `react`) milestones where UI changed, re-capture `.handoff/ux-evidence/` and re-run **`AGY-Claude`** Engineering UX Review (`crafter-auditor`: **Sonnet**, or **Opus** on `m1` / major multi-screen flows) into `.handoff/ux-review.md`.
+5. Update `.handoff/delivery.md` with what changed in this round.
+6. Run `python3 -I ../craft/scripts/craft_check.py .` until it exits `0`.
+7. Invoke **`AGY-Claude` (Sonnet)** (`crafter-auditor`) for a pre-delivery side review (plus **Opus** deep audit if the fix touches auth, external APIs, PII, payments, or new dependencies) before handing back.
+8. Commit all changes (`git status` must be clean), then mark delivered:
    `python3 -I ../craft/scripts/craft_check.py . --mark-delivered`
