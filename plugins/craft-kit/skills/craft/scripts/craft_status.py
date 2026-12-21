@@ -1,0 +1,131 @@
+#!/usr/bin/env python3
+"""Show active .handoff/ milestone state and (if available) native vs partner agy quota pools.
+
+Standard library only, Python 3.9+.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+from typing import Dict, List, Optional
+
+HANDOFF_DIR = ".handoff"
+MILESTONE_FILE = "milestone.json"
+PARTNER_MARKERS = ("partner", "third", "claude", "anthropic", "gpt", "openai")
+
+
+def _extract_windows(usage_data: object) -> List[dict]:
+    if isinstance(usage_data, list):
+        raw = usage_data
+    elif isinstance(usage_data, dict):
+        if "remaining_fraction" in usage_data:
+            raw = [usage_data]
+        else:
+            cand = usage_data.get("windows") or usage_data.get("buckets") or []
+            raw = list(cand.values()) if isinstance(cand, dict) else cand
+    else:
+        return []
+    return [w for w in raw if isinstance(w, dict)]
+
+
+def _is_partner_window(win: dict) -> bool:
+    fields = []
+    for key in ("name", "window", "pool", "provider", "model"):
+        val = win.get(key)
+        if isinstance(val, str):
+            fields.append(val.lower())
+    hay = " ".join(fields)
+    return any(marker in hay for marker in PARTNER_MARKERS)
+
+
+def summarize_usage(usage_data: object) -> Dict[str, List[dict]]:
+    """Split `agy usage --json` buckets into `gemini` (native) and `partner` (third-party) pools."""
+    gemini: List[dict] = []
+    partner: List[dict] = []
+    for win in _extract_windows(usage_data):
+        if _is_partner_window(win):
+            partner.append(win)
+        else:
+            gemini.append(win)
+    return {"gemini": gemini, "partner": partner}
+
+
+def _format_pool(windows: List[dict]) -> str:
+    if not windows:
+        return "none reported"
+    parts = []
+    for win in windows:
+        name = str(win.get("name") or win.get("window") or "window")
+        rem = win.get("remaining_fraction")
+        if isinstance(rem, (int, float)) and not isinstance(rem, bool):
+            parts.append(f"{name}={rem * 100:.0f}%")
+        else:
+            parts.append(name)
+    return ", ".join(parts)
+
+
+def read_usage() -> Optional[dict]:
+    agy = shutil.which("agy")
+    if not agy:
+        return None
+    try:
+        proc = subprocess.run([agy, "usage", "--json"], capture_output=True, text=True, timeout=15, check=False)
+        if proc.returncode != 0:
+            return None
+        return json.loads(proc.stdout)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+
+
+def main(argv: Optional[list] = None) -> int:
+    p = argparse.ArgumentParser(prog="craft_status.py", description="Inspect .handoff/ status and agy quota pools")
+    p.add_argument("repo")
+    p.add_argument("--json", action="store_true")
+    p.add_argument("--no-usage", action="store_true")
+    a = p.parse_args(argv)
+
+    repo = Path(a.repo).resolve()
+    mpath = repo / HANDOFF_DIR / MILESTONE_FILE
+    if not mpath.is_file():
+        print(f"craft_status: missing {mpath}", file=sys.stderr)
+        return 2
+    data = json.loads(mpath.read_text(encoding="utf-8"))
+    accepted_count = sum(1 for m in data.get("milestones", []) if m.get("state") == "accepted")
+    cur = next((m for m in data.get("milestones", []) if m.get("state") != "accepted"), None)
+    usage = None if a.no_usage else read_usage()
+    pools = None if usage is None else summarize_usage(usage)
+
+    if a.json:
+        print(json.dumps({
+            "slug": data.get("slug"),
+            "accepted_count": accepted_count,
+            "current": cur,
+            "usage": usage,
+            "pools": pools,
+        }, indent=2))
+        return 0
+    if cur is None:
+        print(f"{data.get('slug')}: all milestones accepted ({accepted_count})")
+        return 0
+    print(f"{data.get('slug')}: {cur['id']} ({cur['state']}, round {cur['round']}/{cur['max_rounds']}) — {cur['outcome']}")
+    print(f"accepted: {accepted_count}/{len(data.get('milestones', []))}")
+    if cur.get("requirements"):
+        print(f"requirements: {', '.join(cur['requirements'])}")
+    if cur["state"] in ("ready-for-engineering", "ready-for-shop"):
+        if cur["id"] == "m1" or (accepted_count > 0 and accepted_count % 3 == 0):
+            print("hint (engineering): consider AGY-Gemini /architect + AGY-Claude Design Review before coding")
+        print("next: AGY-Gemini Orchestrator -> read .handoff/brief.md and run /craft")
+    elif cur["state"] == "rejected":
+        print("next: AGY-Gemini Orchestrator -> read .handoff/verdict.md and run /remediate")
+    if pools is not None:
+        print(f"AGY-Gemini pool: {_format_pool(pools['gemini'])}")
+        print(f"AGY-Claude (partner) pool: {_format_pool(pools['partner'])}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
