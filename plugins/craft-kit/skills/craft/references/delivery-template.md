@@ -41,4 +41,11 @@ Concise summary of what was built.
 
 ## Architecture Decisions (ADRs)
 - Brief note on any key trade-off or boundary introduced.
+
+## UX Evidence (UI milestones only)
+- Screenshots & logs: `.handoff/ux-evidence/`
+- Technical UI/a11y review: `.handoff/ux-review.md` (`READY` / `FIX-FIRST`)
+
+## Security & Ops Notes (when applicable)
+- Env vars documented in `.env.example`, input validation, dependency licenses, and failure modes checked.
 ```

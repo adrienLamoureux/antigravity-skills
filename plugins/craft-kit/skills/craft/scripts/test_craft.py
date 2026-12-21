@@ -133,6 +133,78 @@ class CraftTests(unittest.TestCase):
             os.symlink(victim, repo / ".handoff/app.json")
             self.assertEqual(craft_check.main([str(repo), "--skip-suite"]), 1)
 
+    def test_summarize_usage_nested_agy_groups(self) -> None:
+        raw = {
+            "status": "SUCCESS",
+            "command": {
+                "name": "usage",
+                "data": {
+                    "groups": [
+                        {
+                            "name": "Gemini Models",
+                            "buckets": [
+                                {"id": "gemini-weekly", "name": "Weekly Limit Remaining", "remaining_fraction": 0.6012},
+                                {"id": "gemini-5h", "name": "Five Hour Limit Remaining", "remaining_fraction": 0.7732},
+                            ],
+                        },
+                        {
+                            "name": "Claude and GPT models",
+                            "buckets": [
+                                {"id": "3p-weekly", "name": "Weekly Limit Remaining", "remaining_fraction": 0.9199},
+                                {"id": "3p-5h", "name": "Five Hour Limit Remaining", "remaining_fraction": 1},
+                            ],
+                        },
+                    ]
+                },
+            },
+        }
+        pools = craft_status.summarize_usage(raw)
+        self.assertEqual([w["id"] for w in pools["gemini"]], ["gemini-weekly", "gemini-5h"])
+        self.assertEqual([w["id"] for w in pools["partner"]], ["3p-weekly", "3p-5h"])
+        self.assertEqual(craft_status._format_pool(pools["gemini"]), "gemini-weekly=60%, gemini-5h=77%")
+        self.assertEqual(craft_status._format_pool(pools["partner"]), "3p-weekly=92%, 3p-5h=100%")
+
+    def test_mark_research_done_flow(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp) / "demo"
+            _init_repo(repo)
+            mpath = repo / ".handoff/milestone.json"
+            state = json.loads(mpath.read_text(encoding="utf-8"))
+            state["milestones"][0]["state"] = "research"
+            mpath.write_text(json.dumps(state, indent=2), encoding="utf-8")
+
+            # Missing research.md fails
+            self.assertEqual(craft_check.main([str(repo), "--mark-research-done"]), 1)
+            # Tampered spec fails even if research.md exists
+            (repo / ".handoff/research.md").write_text("# Research\nFindings.\n", encoding="utf-8")
+            orig_spec = (repo / "docs/spec.md").read_text(encoding="utf-8")
+            (repo / "docs/spec.md").write_text("# Tampered\n", encoding="utf-8")
+            self.assertEqual(craft_check.main([str(repo), "--mark-research-done"]), 1)
+            # Restored spec passes and transitions to research-done
+            (repo / "docs/spec.md").write_text(orig_spec, encoding="utf-8")
+            self.assertEqual(craft_check.main([str(repo), "--mark-research-done"]), 0)
+            updated = json.loads(mpath.read_text(encoding="utf-8"))
+            self.assertEqual(updated["milestones"][0]["state"], "research-done")
+
+    def test_ask_clarification_flow(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp) / "demo"
+            _init_repo(repo)
+            mpath = repo / ".handoff/milestone.json"
+
+            # Missing questions.md fails
+            self.assertEqual(craft_check.main([str(repo), "--ask-clarification"]), 1)
+            # Tampered spec fails even if questions.md exists
+            (repo / ".handoff/questions.md").write_text("# Questions\n- Q1: Auth mode?\n", encoding="utf-8")
+            orig_spec = (repo / "docs/spec.md").read_text(encoding="utf-8")
+            (repo / "docs/spec.md").write_text("# Tampered\n", encoding="utf-8")
+            self.assertEqual(craft_check.main([str(repo), "--ask-clarification"]), 1)
+            # Restored spec succeeds even without app.json
+            (repo / "docs/spec.md").write_text(orig_spec, encoding="utf-8")
+            self.assertEqual(craft_check.main([str(repo), "--ask-clarification"]), 0)
+            updated = json.loads(mpath.read_text(encoding="utf-8"))
+            self.assertEqual(updated["milestones"][0]["state"], "needs-clarification")
+
 
 if __name__ == "__main__":
     unittest.main()

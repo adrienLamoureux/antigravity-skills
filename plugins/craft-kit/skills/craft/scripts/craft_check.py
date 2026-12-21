@@ -31,6 +31,8 @@ from urllib.parse import urlparse
 HANDOFF_DIR = ".handoff"
 MILESTONE_FILE = "milestone.json"
 APP_FILE = "app.json"
+RESEARCH_FILE = "research.md"
+QUESTIONS_FILE = "questions.md"
 CHARTER_PATH = "docs/charter.md"
 SPEC_PATH = "docs/spec.md"
 
@@ -399,10 +401,72 @@ def run_suite(repo: Path, cmd: str) -> List[str]:
     return lines or [f"suite exited {proc.returncode}"]
 
 
+def _require_nonempty_handoff(repo: Path, filename: str) -> Optional[str]:
+    path = repo / HANDOFF_DIR / filename
+    if not os.path.lexists(path):
+        return f"missing {HANDOFF_DIR}/{filename}"
+    raw = _read_own(path, limit=4 << 20)
+    if raw is None:
+        return f"{HANDOFF_DIR}/{filename} must be a regular file (not a symlink or pipe)"
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        return f"invalid UTF-8 in {HANDOFF_DIR}/{filename}: {exc}"
+    if not text.strip():
+        return f"{HANDOFF_DIR}/{filename} must not be empty"
+    return None
+
+
+def _handle_research_done(repo: Path, mpath: Path, data: dict, cur: dict, baseline: Dict[str, object]) -> int:
+    if cur.get("state") != "research":
+        print(f"craft_check {cur['id']}: FAIL\n  - state must be 'research' for --mark-research-done (got {cur.get('state')!r})")
+        return 1
+    problems: List[str] = []
+    if baseline:
+        problems.extend(f"tamper: {x}" for x in check_tamper(repo, baseline))
+    err = _require_nonempty_handoff(repo, RESEARCH_FILE)
+    if err:
+        problems.append(err)
+    if problems:
+        print(f"craft_check {cur['id']}: FAIL")
+        for line in problems:
+            print(f"  - {line}")
+        return 1
+    cur["state"] = "research-done"
+    _write_own(mpath, json.dumps(data, indent=2) + "\n")
+    print(f"craft_check {cur['id']}: PASS (marked research-done)")
+    return 0
+
+
+def _handle_ask_clarification(repo: Path, mpath: Path, data: dict, cur: dict, baseline: Dict[str, object]) -> int:
+    allowed = ("ready-for-engineering", "ready-for-shop", "rejected", "research")
+    if cur.get("state") not in allowed:
+        print(f"craft_check {cur['id']}: FAIL\n  - state must be one of {allowed} for --ask-clarification (got {cur.get('state')!r})")
+        return 1
+    problems: List[str] = []
+    if baseline:
+        problems.extend(f"tamper: {x}" for x in check_tamper(repo, baseline))
+    err = _require_nonempty_handoff(repo, QUESTIONS_FILE)
+    if err:
+        problems.append(err)
+    if problems:
+        print(f"craft_check {cur['id']}: FAIL")
+        for line in problems:
+            print(f"  - {line}")
+        return 1
+    cur["state"] = "needs-clarification"
+    _write_own(mpath, json.dumps(data, indent=2) + "\n")
+    print(f"craft_check {cur['id']}: PASS (marked needs-clarification)")
+    return 0
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     p = argparse.ArgumentParser(prog="craft_check.py", description="Pre-flight check for craft-kit deliveries")
     p.add_argument("repo")
-    p.add_argument("--mark-delivered", action="store_true")
+    grp = p.add_mutually_exclusive_group()
+    grp.add_argument("--mark-delivered", action="store_true")
+    grp.add_argument("--mark-research-done", action="store_true")
+    grp.add_argument("--ask-clarification", action="store_true")
     p.add_argument("--skip-suite", action="store_true")
     a = p.parse_args(argv)
 
@@ -421,6 +485,10 @@ def main(argv: Optional[List[str]] = None) -> int:
         print("craft_check: all milestones accepted")
         return 0
     baseline = cur.get("baseline") if isinstance(cur.get("baseline"), dict) else {}
+    if a.mark_research_done:
+        return _handle_research_done(repo, mpath, data, cur, baseline)
+    if a.ask_clarification:
+        return _handle_ask_clarification(repo, mpath, data, cur, baseline)
     base_head = str(baseline.get("head") or "")
 
     problems: List[str] = []
