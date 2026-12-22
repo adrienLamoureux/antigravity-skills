@@ -8,8 +8,8 @@ description: >-
 # Remediate Rejected Milestone (`AGY-Gemini` Orchestrator)
 
 Address every observable failure listed in `.handoff/verdict.md` at its root cause. As Engineering Lead, decide whether to invoke **`AGY-Gemini` (Carbon High)** `/architect` first if structural causes are suspected (skip for localized fixes), then dispatch fixes on branch `factory/<mid>`:
-- **Round 2 remediation** (root-cause fix + regression test): assign to **`AGY-Claude` (Sonnet)**.
-- **Round 3+ escalation** (if Round 2 fails): escalate to **`AGY-Claude` (Opus)**.
+- **Round 2 remediation** (localized root-cause fix): assign to **`AGY-Gemini` (Helium)** (or **`AGY-Gemini` (Neon)** for complex / cross-module fixes).
+- **Round 3+ escalation** (if Round 2 fails): escalate to **`AGY-Gemini` (Neon)** (invoking **`AGY-Gemini` (Carbon High)** `/architect` first if structural causes persist).
 
 ## Procedure
 

@@ -5,8 +5,8 @@ Companion **Antigravity harness** plugin repository (`craft-kit` 0.2.0) pairing 
 | Actor | App / Quota Bucket | Ownership |
 |---|---|---|
 | **`Claude Code`** (`factory-kit` 1.0) | Anthropic `claude` CLI / Desktop (Claude Pro) | **Client — PM / BA / Independent QA / Final Judge**: owns `docs/charter.md`, optional research briefs, `docs/spec.md`, clarification answers, hidden scenarios, independent product/functional UX verification, and verdicts. Never assumes internal Engineering structure. |
-| **`AGY-Gemini`** (`craft-kit` 0.2) | Google Antigravity (Google AI Pro native Gemini bucket) | **Engineering Lead, Research & Implementation Crafters**: **Orchestrator** executes optional `/research` spikes, self-triages architecture (`Carbon High`), decomposes work, dispatches implementation crafters (`Helium`/`Neon`), pushes back via `needs-clarification`, and monitors on `factory/<mid>`. |
-| **`AGY-Claude`** (`craft-kit` 0.2) | Google Antigravity (Google AI Pro separate Partner bucket) | **Tests, Remediation & Audits**: **test authoring & edge-case suites** (`Sonnet`), **Round 2+ remediation** (`Sonnet` -> `Opus` escalation on Round 3+), and read-only **`crafter-auditor`** reviews (`Sonnet`: Research Risk Review, Pre-Delivery Side Review + baseline security/ops hygiene, Engineering UX Review on UI milestones; `Opus`: Design Review, major `m1`/multi-screen UX Review, Deep Security/Privacy/License/Ops Audit, and 3-milestone health checks). |
+| **`AGY-Gemini`** (`craft-kit` 0.2) | Google Antigravity (Google AI Pro native Gemini bucket) | **Engineering Lead, Research & Implementation Crafters**: **Orchestrator** executes optional `/research` spikes, self-triages architecture (`Carbon High`), decomposes work, dispatches implementation & Round 2+ remediation crafters (`Helium`/`Neon`), pushes back via `needs-clarification`, and monitors on `factory/<mid>`. |
+| **`AGY-Claude`** (`craft-kit` 0.2) | Google Antigravity (Google AI Pro separate Partner bucket) | **Tests & Audits**: **test authoring & edge-case suites** (`Sonnet`) and read-only **`crafter-auditor`** reviews (`Sonnet`: Research Risk Review, Pre-Delivery Side Review + baseline security/ops hygiene, Engineering UX Review on UI milestones; `Opus`: Design Review, major `m1`/multi-screen UX Review, Deep Security/Privacy/License/Ops Audit, and 3-milestone health checks). |
 
 ## How It Interacts with `factory-kit` 1.0
 
@@ -20,8 +20,8 @@ flowchart TB
         Orch["AGY-Gemini Orchestrator (sole Engineering Lead / CTO)"]
         Res["AGY-Gemini (/research: APIs, datasets, OSS patterns)"]
         Arch["AGY-Gemini Carbon High (/architect: docs/architecture.md + ADR)"]
-        Rev["AGY-Claude Partner (tests, R2->R3+ fix, crafter-auditor: research/UX/side/security/design)"]
-        Craft["AGY-Gemini Neon High + Helium Medium Implementation Crafters (branch factory/mid)"]
+        Rev["AGY-Claude Partner (tests, crafter-auditor: research/UX/side/security/design)"]
+        Craft["AGY-Gemini Implementation & R2+ Remediation Crafters (Helium / Neon, branch factory/mid)"]
     end
 
     Human -->|"approve charter / resolve needs-user"| Client
