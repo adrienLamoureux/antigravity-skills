@@ -112,6 +112,23 @@ class CraftTests(unittest.TestCase):
         self.assertEqual([w["name"] for w in pools["gemini"]], ["gemini_five_hour", "five_hour"])
         self.assertEqual([w["name"] for w in pools["partner"]], ["claude_weekly", "third_party_partner"])
 
+    def test_auditor_models_split_claude_and_gemini(self) -> None:
+        listing = "\n".join((
+            "gemini-4-neon-medium\tGemini Neon (Medium)",
+            "claude-sonnet-5-5-medium\tClaude Sonnet 5.5 (Medium)",
+            "claude-sonnet-5-10-medium\tClaude Sonnet 5.10 (Medium)",
+            "claude-opus-5-5-high\tClaude Opus 5.5 (High)",
+            "claude-opus-5-5-medium\tClaude Opus 5.5 (Medium)",
+        ))
+        models = craft_status.auditor_models(listing)
+        self.assertEqual(models, {"Sonnet": "Claude Sonnet 5.10 (Medium)", "Neon": "Gemini Neon (Medium)"})
+        self.assertEqual(craft_status.auditor_models("gemini-helium-medium\tGemini Helium (Medium)"), {})
+        self.assertIn("agy models", craft_status._format_auditor_models({}))
+        self.assertEqual(
+            craft_status._format_auditor_models(models),
+            'design review and security audit -> "Claude Sonnet 5.10 (Medium)"; every other review -> "Gemini Neon (Medium)"',
+        )
+
     def test_blocks_factory_dir_tamper(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             repo = Path(tmp) / "demo"

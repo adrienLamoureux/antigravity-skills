@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -113,6 +114,39 @@ def read_usage() -> Optional[dict]:
         return None
 
 
+def auditor_models(listing: str) -> Dict[str, str]:
+    """Newest Claude Sonnet and Gemini Neon at medium effort in `agy models` output, by launch display name."""
+    best: Dict[str, tuple] = {}
+    for line in listing.splitlines():
+        m = re.search(r"(?:Claude (Sonnet)|Gemini (?:[\d.]+ )?(Neon))(?: (\d+(?:\.\d+)*))? \(Medium\)", line)
+        if m:
+            family = m.group(1) or m.group(2)
+            version = tuple(int(x) for x in (m.group(3) or "0").split("."))
+            if family not in best or version > best[family][0]:
+                best[family] = (version, m.group(0))
+    return {family: name for family, (_, name) in best.items()}
+
+
+def read_auditor_models() -> Dict[str, str]:
+    agy = shutil.which("agy")
+    if not agy:
+        return {}
+    try:
+        proc = subprocess.run([agy, "models"], capture_output=True, text=True, timeout=15, check=False)
+    except (OSError, subprocess.SubprocessError):
+        return {}
+    return auditor_models(proc.stdout) if proc.returncode == 0 else {}
+
+
+def _format_auditor_models(models: Dict[str, str]) -> str:
+    jobs = (("Sonnet", "design review and security audit"), ("Neon", "every other review"))
+    missing = "not found; run `agy models` and pick the {} (Medium) name"
+    return "; ".join(
+        f'{job} -> "{models[family]}"' if family in models else f"{job} -> {missing.format(family)}"
+        for family, job in jobs
+    )
+
+
 def main(argv: Optional[list] = None) -> int:
     p = argparse.ArgumentParser(prog="craft_status.py", description="Inspect .handoff/ status and agy quota pools")
     p.add_argument("repo")
@@ -162,6 +196,8 @@ def main(argv: Optional[list] = None) -> int:
     if pools is not None:
         print(f"AGY-Gemini pool: {_format_pool(pools['gemini'])}")
         print(f"AGY-Claude (partner) pool: {_format_pool(pools['partner'])}")
+    if not a.no_usage:
+        print(f"Models for crafter-auditor launches: {_format_auditor_models(read_auditor_models())}")
     return 0
 
 

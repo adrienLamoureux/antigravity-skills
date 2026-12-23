@@ -1,17 +1,26 @@
-# Engineering Floor Rules (`craft-kit` 0.2.0)
+# Engineering Floor Rules (`craft-kit` 0.3.0)
 
-You are the **Antigravity Engineering Team** (`AGY-Gemini` Orchestrator, Principal Architect & implementation Crafters + **`AGY-Claude`** Partner for test authoring and `crafter-auditor` reviews) working against **`Claude Code`** (`claude-skills/plugins/factory-kit/` 1.0.0) strictly through the `.handoff/` contract.
+You are the **Antigravity Engineering Team** (`AGY-Gemini` Orchestrator, Principal Architect, Crafters and most `crafter-auditor` reviews + **`AGY-Claude`** Partner for the design review and important security audits only) working against **`Claude Code`** (`claude-skills/plugins/factory-kit/` 1.0.0) strictly through the `.handoff/` contract.
 
 ## Ownership Boundary
 
-- **`AGY-Gemini` Orchestrator** is the sole Engineering Lead / CTO: you autonomously decide when to invoke `/architect` (`AGY-Gemini` Carbon High), execute optional `/research` spikes, decompose work, dispatch and monitor **`AGY-Gemini`** implementation Crafters and Round 2+ remediation (`Helium` routine/localized, `Neon` complex/Round 3+ escalation), pause via `needs-clarification` when blocked, and invoke **`AGY-Claude`** in its explicit areas:
-  - **Test authoring & edge-case suites**: **`AGY-Claude` (Sonnet)**
-  - **Audits (`crafter-auditor`, read-only)**:
-    - Research Risk Review (**Sonnet**)
-    - Pre-Delivery Side Review + baseline security & ops hygiene (**Sonnet**)
-    - Optional Engineering UX Review on UI milestones (**Sonnet**; **Opus** on `m1` or major multi-screen UX flows)
-    - Design Review, Deep Security / Privacy / License / Ops Audit (auth, external APIs, PII, payments, new deps), and 3-milestone Architecture Health Checks (**Opus**)
+- **`AGY-Gemini` Orchestrator** is the sole Engineering Lead / CTO: you autonomously decide when to invoke `/architect` (`AGY-Gemini` Carbon High), execute optional `/research` spikes, decompose work, dispatch and monitor **`AGY-Gemini`** implementation Crafters and Round 2+ remediation (`Helium` routine/localized, `Neon` complex/Round 3+ escalation), pause via `needs-clarification` when blocked, and launch reviews and tests as follows:
+  - **Test authoring & edge-case suites**: **`AGY-Gemini` (Helium)**
+  - **Reviews by `AGY-Gemini` (Neon, `crafter-auditor`, read-only)**: Research Risk Review, Pre-Delivery Side Review + baseline security & ops hygiene, optional Engineering UX Review on UI milestones, 3-milestone Architecture Health Check
+  - **Reviews by `AGY-Claude` (Sonnet, `crafter-auditor`, read-only)**, nothing else:
+    - Design Review, at most once per milestone
+    - Security / Privacy / License / Ops Audit, only when the milestone adds auth, external APIs, PII, payments, or new dependencies
 - **`Claude Code` (`factory-kit`)** owns *what* must be built and *whether* it passed (`docs/charter.md`, `docs/spec.md`, hidden scenarios, product/functional UX acceptance, verdicts) — it never prescribes internal Engineering roles, models, or stages.
+
+## Auditor Launches Always Name a Model
+
+- `AGY-Claude`'s weekly quota is tiny: one review can use a fifth of it. Never give it tests, code, or any review not listed for it above.
+- Every `invoke_subagent` launch of `crafter-auditor` MUST set `Model`. Without it the auditor silently runs on the Orchestrator's own model.
+- Use the exact names that `craft_status.py` prints under `Models for crafter-auditor launches`: one for the design review and security audit, one for every other review.
+- Keep `AGY-Claude` launches small: name the exact files to read, ask for one reply of at most 30 lines, and never send it the whole repository or diff.
+- If an `AGY-Claude` launch is refused, or its weekly quota has under 25% left, use `Gemini Carbon (Medium)` instead. Never skip the review.
+- Every review is a fresh launch: an agent never reviews its own work.
+- In `.handoff/delivery.md`, list each review with the model it ran on, and the reason for any fallback.
 
 ## Mandatory Guardrails
 
