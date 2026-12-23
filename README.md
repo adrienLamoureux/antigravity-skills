@@ -1,12 +1,12 @@
 # antigravity-skills
 
-Companion **Antigravity harness** plugin repository (`craft-kit` 0.2.0) pairing with **`claude-skills/plugins/factory-kit/` 1.0.0** strictly via the black-box `.handoff/` contract.
+Companion **Antigravity harness** plugin repository (`craft-kit` 0.3.0) pairing with **`claude-skills/plugins/factory-kit/` 1.0.0** strictly via the black-box `.handoff/` contract.
 
 | Actor | App / Quota Bucket | Ownership |
 |---|---|---|
 | **`Claude Code`** (`factory-kit` 1.0) | Anthropic `claude` CLI / Desktop (Claude Pro) | **Client — PM / BA / Independent QA / Final Judge**: owns `docs/charter.md`, optional research briefs, `docs/spec.md`, clarification answers, hidden scenarios, independent product/functional UX verification, and verdicts. Never assumes internal Engineering structure. |
-| **`AGY-Gemini`** (`craft-kit` 0.2) | Google Antigravity (Google AI Pro native Gemini bucket) | **Engineering Lead, Research & Implementation Crafters**: **Orchestrator** executes optional `/research` spikes, self-triages architecture (`Carbon High`), decomposes work, dispatches implementation & Round 2+ remediation crafters (`Helium`/`Neon`), pushes back via `needs-clarification`, and monitors on `factory/<mid>`. |
-| **`AGY-Claude`** (`craft-kit` 0.2) | Google Antigravity (Google AI Pro separate Partner bucket) | **Tests & Audits**: **test authoring & edge-case suites** (`Sonnet`) and read-only **`crafter-auditor`** reviews (`Sonnet`: Research Risk Review, Pre-Delivery Side Review + baseline security/ops hygiene, Engineering UX Review on UI milestones; `Opus`: Design Review, major `m1`/multi-screen UX Review, Deep Security/Privacy/License/Ops Audit, and 3-milestone health checks). |
+| **`AGY-Gemini`** (`craft-kit` 0.3) | Google Antigravity (Google AI Pro native Gemini bucket) | **Engineering Lead, Research, Implementation, Tests & most Reviews**: **Orchestrator** executes optional `/research` spikes, self-triages architecture (`Carbon High`), decomposes work, dispatches implementation & Round 2+ remediation crafters (`Helium`/`Neon`), pushes back via `needs-clarification`, and monitors on `factory/<mid>`. |
+| **`AGY-Claude`** (`craft-kit` 0.3) | Google Antigravity (Google AI Pro separate Partner bucket, very small) | **Two read-only reviews** (`crafter-auditor`, `Sonnet`): Design Review, at most once per milestone, and a Security/Privacy/License/Ops Audit when a milestone needs one. |
 
 ## How It Interacts with `factory-kit` 1.0
 
@@ -16,11 +16,11 @@ flowchart TB
     Client["claude-skills / factory-kit 1.0 (Claude Code: research-brief, spec, answers, hidden QA, UX verify)"]
     Handoff[".handoff/ (research, questions/answers, brief, app, delivery, ux-evidence, verdict)"]
 
-    subgraph Floor["antigravity-skills / craft-kit 0.2 (Google AI Pro)"]
+    subgraph Floor["antigravity-skills / craft-kit 0.3 (Google AI Pro)"]
         Orch["AGY-Gemini Orchestrator (sole Engineering Lead / CTO)"]
         Res["AGY-Gemini (/research: APIs, datasets, OSS patterns)"]
         Arch["AGY-Gemini Carbon High (/architect: docs/architecture.md + ADR)"]
-        Rev["AGY-Claude Partner (tests, crafter-auditor: research/UX/side/security/design)"]
+        Rev["Reviews: AGY-Claude (design, security) / AGY-Gemini (research, UX, side, health)"]
         Craft["AGY-Gemini Implementation & R2+ Remediation Crafters (Helium / Neon, branch factory/mid)"]
     end
 
@@ -32,7 +32,7 @@ flowchart TB
     Orch -->|"self-triages"| Arch
     Arch --> Rev
     Orch --> Craft
-    Craft -->|"UX, side & security audits"| Rev
+    Craft -->|"tests, UX & side reviews, security audit if needed"| Rev
     Craft -->|"craft_check.py --mark-delivered / --mark-research-done / --ask-clarification"| Handoff
     Handoff -->|"verify + hidden scenarios + functional UX"| Client
 ```

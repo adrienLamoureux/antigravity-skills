@@ -19,9 +19,9 @@ Address every observable failure listed in `.handoff/verdict.md` at its root cau
    - Reproduce the issue locally first.
    - Add a focused regression test covering the real requirement (do NOT hard-code expected outputs).
    - Fix the root cause cleanly while respecting `docs/charter.md`, `docs/spec.md`, protected folders (including `.factory/`), and all pre-existing tests.
-4. On UI (`web` / `react`) milestones where UI changed, re-capture `.handoff/ux-evidence/` and re-run **`AGY-Claude`** Engineering UX Review (`crafter-auditor`: **Sonnet**, or **Opus** on `m1` / major multi-screen flows) into `.handoff/ux-review.md`.
+4. On UI (`web` / `react`) milestones where UI changed, re-capture `.handoff/ux-evidence/` and re-run the **`AGY-Gemini` (Neon)** Engineering UX Review (`crafter-auditor` with `Model` set) into `.handoff/ux-review.md`.
 5. Update `.handoff/delivery.md` with what changed in this round.
 6. Run `python3 -I ../craft/scripts/craft_check.py .` until it exits `0`.
-7. Invoke **`AGY-Claude` (Sonnet)** (`crafter-auditor`) for a pre-delivery side review (plus **Opus** deep audit if the fix touches auth, external APIs, PII, payments, or new dependencies) before handing back.
+7. Invoke **`AGY-Gemini` (Neon)** (`crafter-auditor`) for a pre-delivery side review (plus an **`AGY-Claude` (Sonnet)** security audit only if the fix touches auth, external APIs, PII, payments, or new dependencies) before handing back. Set `Model` on the launch (see "Auditor Launches" in the rules; names come from `craft_status.py`).
 8. Commit all changes (`git status` must be clean), then mark delivered:
    `python3 -I ../craft/scripts/craft_check.py . --mark-delivered`

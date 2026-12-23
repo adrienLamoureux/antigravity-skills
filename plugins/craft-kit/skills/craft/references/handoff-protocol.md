@@ -14,7 +14,7 @@
 | `.handoff/app.json` | Engineering (`craft-kit`) | Build, start/CLI, localhost URL, ready path, `suite` command |
 | `.handoff/delivery.md` | Engineering (`craft-kit`) | Summary, requirement-to-test mapping, commands run, optional UX/security notes |
 | `.handoff/ux-evidence/` | Engineering (`craft-kit`, UI only) | Captured desktop/mobile screenshots, console/network logs, a11y snapshot |
-| `.handoff/ux-review.md` | Engineering (`craft-kit`, UI only) | **`AGY-Claude`** technical UI/a11y verdict (`READY` / `FIX-FIRST`) |
+| `.handoff/ux-review.md` | Engineering (`craft-kit`, UI only) | **`AGY-Gemini`** technical UI/a11y verdict (`READY` / `FIX-FIRST`) |
 | `.handoff/verdict.md` | Client (`factory-kit`) | `ACCEPTED` or `REJECTED` with observable failures |
 
 State transitions owned by **`craft-kit`** (`AGY-Gemini` Orchestrator):
