@@ -1,8 +1,11 @@
 """Unit tests for craft_check.py and craft_status.py (stdlib only)."""
 from __future__ import annotations
 
+import contextlib
 import hashlib
+import io
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -221,6 +224,160 @@ class CraftTests(unittest.TestCase):
             self.assertEqual(craft_check.main([str(repo), "--ask-clarification"]), 0)
             updated = json.loads(mpath.read_text(encoding="utf-8"))
             self.assertEqual(updated["milestones"][0]["state"], "needs-clarification")
+
+
+ORDER = {"version": 1, "kind": "build", "title": "Add double", "goal": "Write double(n).\nReturn n * 2.",
+         "allow": ["app.py", "lib/**"], "read": ["docs/spec.md"], "proof": "python3 -m unittest tests.test_base"}
+REVIEW = {**ORDER, "kind": "review", "allow": [], "proof": ""}
+BAD_ORDERS = {
+    "missing key": {k: v for k, v in ORDER.items() if k != "proof"},
+    "extra key": {**ORDER, "note": "x"},
+    "not an object": ["x"],
+    "version": {**ORDER, "version": True},
+    "kind": {**ORDER, "kind": "deploy"},
+    "title on two lines": {**ORDER, "title": "a\nb"},
+    "long title": {**ORDER, "title": "a" * 121},
+    "empty goal": {**ORDER, "goal": " "},
+    "long goal": {**ORDER, "goal": "a" * 8001},
+    "no allow": {**ORDER, "allow": []},
+    "allow not a list": {**ORDER, "allow": "app.py"},
+    "too many allow": {**ORDER, "allow": [f"f{i}.py" for i in range(21)]},
+    "allow outside": {**ORDER, "allow": ["../x.py"]},
+    "allow absolute": {**ORDER, "allow": ["/tmp/x.py"]},
+    "allow home": {**ORDER, "allow": ["~/x.py"]},
+    "allow backslash": {**ORDER, "allow": ["a\\b.py"]},
+    "allow everything": {**ORDER, "allow": ["**"]},
+    "allow wildcard": {**ORDER, "allow": ["lib/*.py"]},
+    "allow dot": {**ORDER, "allow": ["./app.py"]},
+    "untracked read": {**ORDER, "read": ["secret.txt"]},
+    "empty read": {**ORDER, "read": [""]},
+    "no proof": {**ORDER, "proof": ""},
+    "two commands": {**ORDER, "proof": "true && true"},
+    "open quote": {**ORDER, "proof": "echo 'x"},
+    "deploy": {**ORDER, "proof": "npx cdk deploy"},
+    "auto yes": {**ORDER, "proof": "npx -y vitest"},
+    "review with allow": {**REVIEW, "allow": ["app.py"]},
+    "review with proof": {**REVIEW, "proof": "true"},
+    "review of nothing": {**REVIEW, "read": []},
+}
+
+
+class OrdersTests(unittest.TestCase):
+    def setUp(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.repo = Path(tmp.name) / "demo"
+        _init_repo(self.repo)
+        self.orders = self.repo / ".handoff/work-orders"
+        self.orders.mkdir()
+        self.offer = self.repo / ".handoff/contractor.md"
+        self.offer.write_text("# A contractor is offered\n", encoding="utf-8")
+
+    def put(self, order: object, name: str = "01-add-double.json") -> None:
+        (self.orders / name).write_text(json.dumps(order), encoding="utf-8")
+
+    def state(self, new: str = "", rnd: int = 1) -> str:
+        path = self.repo / ".handoff/milestone.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if new:
+            data["milestones"][0].update(state=new, round=rnd)
+            path.write_text(json.dumps(data), encoding="utf-8")
+        return data["milestones"][0]["state"]
+
+    def run_check(self, *args: str) -> "tuple[int, str]":
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+            rc = craft_check.main([str(self.repo), *(args or ("--orders-ready",))])
+        return rc, out.getvalue()
+
+    def test_valid_orders_pass_from_every_allowed_state(self) -> None:
+        self.put(ORDER)
+        self.put(REVIEW, "02-review-spec.json")
+        for state in ("ready-for-engineering", "ready-for-shop", "rejected", "orders-done"):
+            with self.subTest(state):
+                self.state(state)
+                rc, out = self.run_check()
+                self.assertEqual((rc, self.state()), (0, "orders-ready"), out)
+
+    def test_other_states_are_refused(self) -> None:
+        self.put(ORDER)
+        for state in ("research", "delivered", "needs-clarification", "orders-ready"):
+            with self.subTest(state):
+                self.state(state)
+                self.assertEqual((self.run_check()[0], self.state()), (1, state))
+
+    def test_no_offer(self) -> None:
+        self.put(ORDER)
+        self.offer.unlink()
+        rc, out = self.run_check()
+        self.assertEqual((rc, self.state()), (1, "ready-for-engineering"))
+        self.assertIn("do the work yourself", out)
+
+    def test_bad_orders_are_refused(self) -> None:
+        for why, order in BAD_ORDERS.items():
+            with self.subTest(why):
+                self.put(order)
+                rc, out = self.run_check()
+                self.assertEqual((rc, self.state()), (1, "ready-for-engineering"))
+                self.assertIn("01-add-double.json", out)
+
+    def test_bad_order_files(self) -> None:
+        self.assertIn("no work order", self.run_check()[1])
+        self.put(ORDER, "1-Bad.json")
+        self.assertIn("<nn>-<slug>", self.run_check()[1])
+        (self.orders / "1-Bad.json").unlink()
+        self.put(ORDER)
+        self.put(ORDER, "01-again.json")
+        self.assertIn("used twice", self.run_check()[1])
+        (self.orders / "01-again.json").unlink()
+        big = self.orders / "02-big.json"
+        big.write_text("{", encoding="utf-8")
+        self.assertIn("02-big.json", self.run_check()[1])
+        big.write_text(" " * (64 * 1024 + 1), encoding="utf-8")
+        self.assertIn("larger than 64 KB", self.run_check()[1])
+        big.unlink()
+        os.symlink(self.orders / "01-add-double.json", self.orders / "02-link.json")
+        self.assertIn("regular file", self.run_check()[1])
+        (self.orders / "02-link.json").unlink()
+        for i in range(2, 10):
+            self.put(ORDER, f"0{i}-more.json")
+        self.assertIn("at most 8", self.run_check()[1])
+        self.assertEqual(self.state(), "ready-for-engineering")
+
+    def test_dirty_tree_and_tamper(self) -> None:
+        self.put(ORDER)
+        (self.repo / "new.py").write_text("x = 1\n", encoding="utf-8")
+        self.assertIn("commit all changes", self.run_check()[1])
+        (self.repo / "new.py").unlink()
+        (self.repo / "docs/spec.md").write_text("# Tampered\n", encoding="utf-8")
+        self.assertIn("tamper", self.run_check()[1])
+        self.assertEqual(self.state(), "ready-for-engineering")
+
+    def test_clarification_and_delivery_from_orders_done(self) -> None:
+        self.state("orders-done")
+        (self.repo / ".handoff/questions.md").write_text("- Q1?\n", encoding="utf-8")
+        self.assertEqual(self.run_check("--ask-clarification")[0], 0)
+        self.assertEqual(self.state(), "needs-clarification")
+        self.state("orders-done")
+        (self.repo / ".handoff/app.json").write_text(json.dumps({"kind": "cli", "cli": "true"}), encoding="utf-8")
+        self.assertEqual(self.run_check("--mark-delivered")[0], 0)
+        self.assertEqual(self.state(), "delivered")
+
+    def test_status_says_who_is_next(self) -> None:
+        cases = (("orders-ready", 1, "end your turn"), ("orders-done", 1, "/craft"), ("orders-done", 2, "/remediate"))
+        for state, rnd, expected in cases:
+            with self.subTest(state=state, round=rnd):
+                self.state(state, rnd)
+                out = io.StringIO()
+                with contextlib.redirect_stdout(out):
+                    craft_status.main([str(self.repo), "--no-usage"])
+                self.assertIn(expected, out.getvalue())
+                self.assertIn("contractor: offered", out.getvalue())
+        self.offer.unlink()
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            craft_status.main([str(self.repo), "--no-usage"])
+        self.assertNotIn("contractor", out.getvalue())
 
 
 if __name__ == "__main__":

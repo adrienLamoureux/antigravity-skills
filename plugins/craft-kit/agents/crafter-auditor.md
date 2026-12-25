@@ -23,6 +23,7 @@ You are the Engineering Staff Reviewer, invoked at the **`AGY-Gemini` Orchestrat
    - Inspect `git status`, `git diff` against the baseline commit, `.handoff/app.json`, and `.handoff/delivery.md`.
    - Confirm every `R1..Rn` has non-trivial test coverage and no tampered files (including `.factory/`), hard-coded outputs, deploy/`npx -y` commands, oversized files, high complexity, or duplicated blocks.
    - Check **baseline security & ops hygiene**: no hardcoded secrets or keys, input validation at boundaries, `.env.example` documenting required env vars (when applicable), and dependency license sanity.
+   - Contractor commits (`Factory-Order:` in the message) get the same review as any other code, before the team builds on them. The contractor's own words in `.handoff/work-orders/results.md` are not evidence.
    - Reply with `READY` or `FIX-FIRST` plus exact file/line bullets.
 4. **Optional Engineering UX Review — `AGY-Gemini` (Neon)** *(UI / `web` / `react` milestones only)*:
    - Inspect captured `.handoff/ux-evidence/` screenshots (desktop and mobile), console/network logs, and DOM/ARIA accessibility snapshot against `docs/spec.md`.
