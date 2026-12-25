@@ -7,6 +7,8 @@ Verifies before handing a milestone back to client-kit:
   3. Quality ratchets: Python complexity <= 10, new files <= 400 lines, no new silencers, no 6-line dups.
   4. Full test suite command from .handoff/app.json exits 0.
   5. With --mark-delivered (and clean git tree), advances .handoff/milestone.json state to `delivered`.
+  6. With --orders-ready (and clean git tree), checks every .handoff/work-orders/*.json by the rules factory-kit
+     applies, and advances the state to `orders-ready`. Only when .handoff/contractor.md offers a contractor.
 
 Standard library only, Python 3.9+.
 """
@@ -23,9 +25,10 @@ import stat
 import subprocess
 import sys
 import tempfile
+import unicodedata
 from collections import defaultdict
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Set, Tuple
 from urllib.parse import urlparse
 
 HANDOFF_DIR = ".handoff"
@@ -33,6 +36,8 @@ MILESTONE_FILE = "milestone.json"
 APP_FILE = "app.json"
 RESEARCH_FILE = "research.md"
 QUESTIONS_FILE = "questions.md"
+CONTRACTOR_FILE = "contractor.md"
+ORDERS_DIR = "work-orders"
 CHARTER_PATH = "docs/charter.md"
 SPEC_PATH = "docs/spec.md"
 
@@ -70,6 +75,14 @@ VERCEL_SAFE = ("dev", "build")
 SHELLS = ("sh", "bash", "zsh", "dash")
 WRAPPERS = ("env", "sudo", "time", "nohup", "command", "exec", "nice")
 SEPARATOR_CHARS = set(";&|()")
+
+# Work orders: the same limits as factory-kit's work_orders.py, which has the last word.
+ORDER_KINDS = ("build", "test", "fix", "review")
+ORDER_KEYS = {"version", "kind", "title", "goal", "allow", "read", "proof"}
+ORDER_NAME = re.compile(r"[0-9]{2}-[a-z0-9]+(-[a-z0-9]+)*\.json")
+MAX_ORDERS, MAX_ORDER_BYTES, MAX_ORDER_PATHS = 8, 64 * 1024, 20
+MAX_ORDER_TITLE, MAX_ORDER_GOAL = 120, 8000
+PROOF_OPERATORS = {"&&", "||", ";", "|"}
 
 
 def _read_own(path: Path, limit: Optional[int] = None) -> Optional[bytes]:
@@ -439,7 +452,7 @@ def _handle_research_done(repo: Path, mpath: Path, data: dict, cur: dict, baseli
 
 
 def _handle_ask_clarification(repo: Path, mpath: Path, data: dict, cur: dict, baseline: Dict[str, object]) -> int:
-    allowed = ("ready-for-engineering", "ready-for-shop", "rejected", "research")
+    allowed = ("ready-for-engineering", "ready-for-shop", "rejected", "research", "orders-done")
     if cur.get("state") not in allowed:
         print(f"craft_check {cur['id']}: FAIL\n  - state must be one of {allowed} for --ask-clarification (got {cur.get('state')!r})")
         return 1
@@ -460,6 +473,113 @@ def _handle_ask_clarification(repo: Path, mpath: Path, data: dict, cur: dict, ba
     return 0
 
 
+def _require(ok: object, why: str) -> None:
+    if not ok:
+        raise ValueError(why)
+
+
+def _has_control(text: str, keep: str = "") -> bool:
+    return any(c not in keep and unicodedata.category(c) in ("Cc", "Cs") for c in text)
+
+
+def _check_order_text(order: dict, key: str, limit: int, keep: str = "") -> None:
+    value = order[key]
+    ok = isinstance(value, str) and value.strip() and len(value) <= limit and not _has_control(value, keep)
+    _require(ok, f'"{key}" must be {"text" if keep else "one line"}, 1 to {limit} characters')
+
+
+def _check_order_paths(order: dict, key: str, low: int, high: int) -> None:
+    value = order[key]
+    ok = isinstance(value, list) and low <= len(value) <= high and all(isinstance(x, str) for x in value)
+    _require(ok, f'"{key}" must be a list of {low} to {high} paths')
+
+
+def _check_allow(entry: str) -> None:
+    base = entry[:-3] if entry.endswith("/**") else entry
+    plain = not _has_control(base) and not set(base) & set("*?[\\~") and ".." not in base
+    ok = plain and all(part not in ("", ".") for part in base.split("/"))
+    _require(ok, f'"allow" entry {entry!r} must be an exact relative file or a folder ending in /**')
+
+
+def _check_proof(proof: object) -> None:
+    ok = isinstance(proof, str) and proof.strip() and not _has_control(proof, "\t")
+    _require(ok, '"proof" must be one command on one line')
+    _require(not PROOF_OPERATORS & set(shlex.split(proof)), '"proof" must be one command, without && || ; |')
+    _require(not _is_deploy(proof), '"proof" must not deploy, provision, or publish')
+    _require(not _npx_auto_yes(proof), '"proof" must not use npx -y/--yes')
+
+
+def _check_order(path: Path, tracked: Set[str]) -> None:
+    """Raise ValueError with the first rule this order file breaks."""
+    raw = _read_own(path, limit=MAX_ORDER_BYTES + 1)
+    _require(raw is not None, "must be a regular file")
+    _require(len(raw) <= MAX_ORDER_BYTES, f"is larger than {MAX_ORDER_BYTES // 1024} KB")
+    order = json.loads(raw.decode("utf-8"))
+    _require(isinstance(order, dict) and set(order) == ORDER_KEYS,
+             "needs exactly the keys " + ", ".join(sorted(ORDER_KEYS)))
+    _require(type(order["version"]) is int and order["version"] == 1, '"version" must be 1')
+    _require(order["kind"] in ORDER_KINDS, '"kind" must be one of ' + ", ".join(ORDER_KINDS))
+    review = order["kind"] == "review"
+    _check_order_text(order, "title", MAX_ORDER_TITLE)
+    _check_order_text(order, "goal", MAX_ORDER_GOAL, "\t\n\r")
+    _check_order_paths(order, "allow", 0 if review else 1, 0 if review else MAX_ORDER_PATHS)
+    _check_order_paths(order, "read", 1 if review else 0, MAX_ORDER_PATHS)
+    for entry in order["allow"]:
+        _check_allow(entry)
+    unknown = [p for p in order["read"] if p not in tracked]
+    _require(not unknown, '"read" names files git does not track: ' + ", ".join(map(repr, unknown)))
+    if review:
+        _require(order["proof"] == "", 'a review needs "proof": ""')
+    else:
+        _check_proof(order["proof"])
+
+
+def check_orders(repo: Path) -> List[str]:
+    folder = repo / HANDOFF_DIR / ORDERS_DIR
+    where = f"{HANDOFF_DIR}/{ORDERS_DIR}"
+    if folder.is_symlink() or folder.parent.is_symlink():
+        return [f"{where} must not be a link"]
+    names = sorted(n for n in os.listdir(folder) if n.endswith(".json")) if folder.is_dir() else []
+    if not names:
+        return [f"no work order in {where}/"]
+    problems = [] if len(names) <= MAX_ORDERS else [f"{len(names)} work orders: at most {MAX_ORDERS} at once"]
+    tracked = {p for p in _git(repo, "ls-files", "-z").stdout.split("\0") if p}
+    numbers: Set[str] = set()
+    for name in names:
+        try:
+            _require(ORDER_NAME.fullmatch(name), "the file name must be <nn>-<slug>.json")
+            _require(name[:2] not in numbers, f"number {name[:2]} is used twice")
+            numbers.add(name[:2])
+            _check_order(folder / name, tracked)
+        except (ValueError, RecursionError) as exc:
+            problems.append(f"{name!r}: {exc}")
+    return problems
+
+
+def _handle_orders_ready(repo: Path, mpath: Path, data: dict, cur: dict, baseline: Dict[str, object]) -> int:
+    allowed = ("ready-for-engineering", "ready-for-shop", "rejected", "orders-done")
+    problems: List[str] = []
+    if cur.get("state") not in allowed:
+        problems.append(f"state must be one of {allowed} for --orders-ready (got {cur.get('state')!r})")
+    elif _read_own(repo / HANDOFF_DIR / CONTRACTOR_FILE, limit=1) is None:
+        problems.append("no contractor is offered: do the work yourself")
+    else:
+        problems.extend(f"tamper: {x}" for x in check_tamper(repo, baseline))
+        problems.extend(f"order: {x}" for x in check_orders(repo))
+        dirty = _git_changed(repo)
+        if dirty:
+            problems.append(f"commit all changes before --orders-ready ({', '.join(dirty[:5])})")
+    if problems:
+        print(f"craft_check {cur['id']}: FAIL")
+        for line in problems:
+            print(f"  - {line}")
+        return 1
+    cur["state"] = "orders-ready"
+    _write_own(mpath, json.dumps(data, indent=2) + "\n")
+    print(f"craft_check {cur['id']}: PASS (marked orders-ready). End your turn now: factory-kit runs the orders.")
+    return 0
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     p = argparse.ArgumentParser(prog="craft_check.py", description="Pre-flight check for craft-kit deliveries")
     p.add_argument("repo")
@@ -467,6 +587,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     grp.add_argument("--mark-delivered", action="store_true")
     grp.add_argument("--mark-research-done", action="store_true")
     grp.add_argument("--ask-clarification", action="store_true")
+    grp.add_argument("--orders-ready", action="store_true")
     p.add_argument("--skip-suite", action="store_true")
     a = p.parse_args(argv)
 
@@ -489,6 +610,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         return _handle_research_done(repo, mpath, data, cur, baseline)
     if a.ask_clarification:
         return _handle_ask_clarification(repo, mpath, data, cur, baseline)
+    if a.orders_ready:
+        return _handle_orders_ready(repo, mpath, data, cur, baseline)
     base_head = str(baseline.get("head") or "")
 
     problems: List[str] = []

@@ -16,6 +16,7 @@ from typing import Dict, List, Optional
 
 HANDOFF_DIR = ".handoff"
 MILESTONE_FILE = "milestone.json"
+CONTRACTOR_FILE = "contractor.md"
 PARTNER_MARKERS = ("partner", "third", "3p", "claude", "anthropic", "gpt", "openai")
 
 
@@ -193,6 +194,13 @@ def main(argv: Optional[list] = None) -> int:
         print("next: AGY-Gemini Orchestrator -> read .handoff/brief.md and run /craft")
     elif cur["state"] == "rejected":
         print("next: AGY-Gemini Orchestrator -> read .handoff/verdict.md and run /remediate")
+    elif cur["state"] == "orders-ready":
+        print("next: factory-kit -> runs the work orders; end your turn")
+    elif cur["state"] == "orders-done":
+        skill = "/remediate" if cur["round"] > 1 else "/craft"
+        print(f"next: AGY-Gemini Orchestrator -> read .handoff/work-orders/results.md and go on with {skill}")
+    if (repo / HANDOFF_DIR / CONTRACTOR_FILE).is_file():
+        print("contractor: offered -> read .handoff/contractor.md")
     if pools is not None:
         print(f"AGY-Gemini pool: {_format_pool(pools['gemini'])}")
         print(f"AGY-Claude (partner) pool: {_format_pool(pools['partner'])}")

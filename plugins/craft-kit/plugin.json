@@ -1,8 +1,8 @@
 {
   "name": "craft-kit",
   "displayName": "Craft Kit — Antigravity Engineering Team",
-  "version": "0.3.0",
-  "description": "Autonomous Engineering Orchestrator for factory-kit 1.0: AGY-Gemini Orchestrator owns architecture triage (Carbon High), design and security reviews (AGY-Claude), other reviews, tests and code (AGY-Gemini), and delivery via .handoff/.",
+  "version": "0.4.0",
+  "description": "Autonomous Engineering Orchestrator for factory-kit 1.1: AGY-Gemini Orchestrator owns architecture triage (Carbon High), design and security reviews (AGY-Claude), other reviews, tests and code (AGY-Gemini), optional work orders for a contractor (Vibe), and delivery via .handoff/.",
   "author": "Adrien Lamoureux",
   "suggestedPrompts": [
     "Craft the active milestone from .handoff/brief.md",
