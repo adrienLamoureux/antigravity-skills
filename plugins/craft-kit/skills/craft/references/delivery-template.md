@@ -29,6 +29,8 @@ HTTP app:
 ```markdown
 # Delivery — <milestone-id> (round <n>)
 
+Critical: <entry or no>
+
 ## Summary
 Concise summary of what was built.
 
@@ -38,6 +40,9 @@ Concise summary of what was built.
 
 ## Commands Run
 - `<suite command>` → pass
+
+## Reviews
+- <review>: <model it ran on> (and why, after a fallback)
 
 ## Architecture Decisions (ADRs)
 - Brief note on any key trade-off or boundary introduced.

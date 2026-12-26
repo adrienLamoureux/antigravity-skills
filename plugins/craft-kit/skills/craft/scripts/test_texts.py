@@ -1,0 +1,98 @@
+#!/usr/bin/env python3
+"""Checks on craft-kit's texts: the examples a model copies, the frontmatter and the version.
+
+Standard library only, Python 3.9+.
+"""
+from __future__ import annotations
+
+import json
+import re
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+SCRIPTS = Path(__file__).resolve().parent
+sys.path.insert(0, str(SCRIPTS))  # `python3 -I` leaves the script's folder out
+
+import assign_orders
+import craft_check
+
+PLUGIN = SCRIPTS.parents[2]
+VERSION = "0.5.0"
+MAX_DESCRIPTION = 1024
+DESIGN_READ = ["docs/architecture.md", "docs/spec.md", "docs/charter.md"]
+
+
+def _json_block(path: Path) -> str:
+    blocks = re.findall(r"```json\n(.*?)\n\s*```", path.read_text(encoding="utf-8"), re.DOTALL)
+    if len(blocks) != 1:
+        raise AssertionError(f"{path} must hold one json block, not {len(blocks)}")
+    return blocks[0]
+
+
+def _frontmatter(path: Path) -> dict:
+    """The `key: value` lines between the two `---`, a folded value joined into one line."""
+    match = re.match(r"---\n(.*?)\n---\n", path.read_text(encoding="utf-8"), re.DOTALL)
+    fields: dict = {}
+    key = ""
+    for line in match.group(1).splitlines() if match else []:
+        head = re.match(r"([\w-]+):\s*(.*)", line)
+        if head:
+            key, value = head.groups()
+            fields[key] = "" if value in (">", ">-", "|", "|-") else value
+        elif key:
+            fields[key] = f"{fields[key]} {line.strip()}".strip()
+    return fields
+
+
+class TextTests(unittest.TestCase):
+    def test_the_design_order_of_the_architect_skill_is_accepted(self) -> None:
+        text = _json_block(PLUGIN / "skills/architect/SKILL.md")
+        order = json.loads(text)
+        self.assertEqual(set(order), craft_check.ORDER_KEYS)
+        self.assertEqual((order["kind"], order["allow"], order["read"], order["proof"]),
+                         ("design", [], DESIGN_READ, ""))
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            (repo / "docs").mkdir()
+            for name in DESIGN_READ:
+                (repo / name).write_text("text\n", encoding="utf-8")
+            craft_check._git(repo, "init", "-q")
+            craft_check._git(repo, "add", "docs")
+            path = repo / ".handoff/work-orders/01-check-design.json"
+            path.parent.mkdir(parents=True)
+            path.write_text(text, encoding="utf-8")
+            self.assertEqual(craft_check._check_order(path, set(DESIGN_READ)), "design")
+            (repo / ".handoff/contractor.md").write_text("- `design`: a design check\n", encoding="utf-8")
+            self.assertEqual(craft_check.check_orders(repo), [])
+
+    def test_the_labels_of_the_order_writer_are_accepted(self) -> None:
+        labels = json.loads(_json_block(PLUGIN / "agents/order-writer.md"))
+        for oid, entry in labels.items():
+            self.assertRegex(f"{oid}.json", craft_check.ORDER_NAME)
+            self.assertIsNotNone(assign_orders._label(entry), oid)
+
+    def test_every_skill_and_agent_has_a_name_and_a_short_description(self) -> None:
+        skills = {path: path.parent.name for path in PLUGIN.glob("skills/*/SKILL.md")}
+        agents = {path: path.stem for path in PLUGIN.glob("agents/*.md")}
+        self.assertTrue(skills and agents)
+        for path, name in {**skills, **agents}.items():
+            fields = _frontmatter(path)
+            self.assertEqual(fields.get("name"), name, path)
+            self.assertTrue(0 < len(fields.get("description", "")) <= MAX_DESCRIPTION, path)
+
+    def test_the_version_agrees(self) -> None:
+        manifest = json.loads((PLUGIN / "plugin.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifest["version"], VERSION)
+        stated = {
+            PLUGIN / "README.md": f"# craft-kit ({VERSION})",
+            PLUGIN / "rules/AGENTS.md": f"`craft-kit` {VERSION}",
+            PLUGIN.parents[1] / "README.md": f"`craft-kit` {VERSION}",
+        }
+        for path, words in stated.items():
+            self.assertIn(words, path.read_text(encoding="utf-8"), path)
+
+
+if __name__ == "__main__":
+    unittest.main()

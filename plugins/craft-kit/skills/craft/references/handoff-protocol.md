@@ -1,4 +1,4 @@
-# `.handoff/` Protocol (Shared with `factory-kit` 1.1.0)
+# `.handoff/` Protocol (Shared with `factory-kit` 1.2.0)
 
 | Path | Owner | Purpose |
 |---|---|---|
@@ -14,6 +14,10 @@
 | `.handoff/contractor.md` | Script (`factory-kit`, optional) | Exists only while a contractor is offered. Order format, rules, batches left in this round |
 | `.handoff/work-orders/<nn>-<slug>.json` | Engineering (`craft-kit`, optional) | One work order per piece, at most 8 per batch |
 | `.handoff/work-orders/results.md` | Script (`factory-kit`) | Per order: status, who, commit, note, and the contractor's unchecked words |
+| `.handoff/work-orders/done/` | Script (`factory-kit`) | Order files of the batches that have run |
+| `.handoff/work-orders/held/` | Script (`assign_orders.py`) | Orders not in this batch: yours to build, or waiting |
+| `.handoff/labels.json` | Engineering (`order-writer`) | Level, needs, and reason per order, read by `assign_orders.py` |
+| `.handoff/design-review.md` | Script (`factory-kit`) for a `design` order, else Engineering | The design check (step 2 of the `architect` skill says when to trust it) |
 | `.handoff/app.json` | Engineering (`craft-kit`) | Build, start/CLI, localhost URL, ready path, `suite` command |
 | `.handoff/delivery.md` | Engineering (`craft-kit`) | Summary, requirement-to-test mapping, commands run, optional UX/security notes |
 | `.handoff/ux-evidence/` | Engineering (`craft-kit`, UI only) | Captured desktop/mobile screenshots, console/network logs, a11y snapshot |
@@ -28,6 +32,6 @@ State transitions owned by **`craft-kit`** (`AGY-Gemini` Orchestrator):
 
 `orders-ready -> orders-done` is made by **`factory-kit`**'s script after it ran the orders. Set `orders-ready` only with `craft_check.py --orders-ready`: set by hand without a valid batch, the milestone counts as `delivered`.
 
-Internal Engineering steps (`/architect`, `AGY-Claude` Design Review, Research Risk Review, Pre-Delivery Side Review, Deep Security/Privacy/License/Ops Audit, 3-milestone health check) are **invisible to `factory-kit`** and invoked solely at the **`AGY-Gemini` Orchestrator's** discretion.
+Internal Engineering steps (`/architect`, a design check by your own reviewer, Research Risk Review, Pre-Delivery Side Review, Deep Security/Privacy/License/Ops Audit, 3-milestone health check) are **invisible to `factory-kit`** and invoked solely at the **`AGY-Gemini` Orchestrator's** discretion. A design check by the contractor is a `design` order, which `factory-kit` runs.
 
 Protected directories (never touch): `.factory/`, `.claude/`, `.gemini/`, `.agents/`, `.git/`.

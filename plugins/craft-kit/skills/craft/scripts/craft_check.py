@@ -77,7 +77,9 @@ WRAPPERS = ("env", "sudo", "time", "nohup", "command", "exec", "nice")
 SEPARATOR_CHARS = set(";&|()")
 
 # Work orders: the same limits as factory-kit's work_orders.py, which has the last word.
-ORDER_KINDS = ("build", "test", "fix", "review")
+ORDER_KINDS = ("build", "test", "fix", "review", "design")
+READ_ONLY = ("review", "design")
+MAX_OFFER_BYTES = 64 * 1024
 ORDER_KEYS = {"version", "kind", "title", "goal", "allow", "read", "proof"}
 ORDER_NAME = re.compile(r"[0-9]{2}-[a-z0-9]+(-[a-z0-9]+)*\.json")
 MAX_ORDERS, MAX_ORDER_BYTES, MAX_ORDER_PATHS = 8, 64 * 1024, 20
@@ -509,8 +511,8 @@ def _check_proof(proof: object) -> None:
     _require(not _npx_auto_yes(proof), '"proof" must not use npx -y/--yes')
 
 
-def _check_order(path: Path, tracked: Set[str]) -> None:
-    """Raise ValueError with the first rule this order file breaks."""
+def _check_order(path: Path, tracked: Set[str]) -> str:
+    """Return the order's kind, or raise ValueError with the first rule this order file breaks."""
     raw = _read_own(path, limit=MAX_ORDER_BYTES + 1)
     _require(raw is not None, "must be a regular file")
     _require(len(raw) <= MAX_ORDER_BYTES, f"is larger than {MAX_ORDER_BYTES // 1024} KB")
@@ -519,19 +521,45 @@ def _check_order(path: Path, tracked: Set[str]) -> None:
              "needs exactly the keys " + ", ".join(sorted(ORDER_KEYS)))
     _require(type(order["version"]) is int and order["version"] == 1, '"version" must be 1')
     _require(order["kind"] in ORDER_KINDS, '"kind" must be one of ' + ", ".join(ORDER_KINDS))
-    review = order["kind"] == "review"
+    read_only = order["kind"] in READ_ONLY
     _check_order_text(order, "title", MAX_ORDER_TITLE)
     _check_order_text(order, "goal", MAX_ORDER_GOAL, "\t\n\r")
-    _check_order_paths(order, "allow", 0 if review else 1, 0 if review else MAX_ORDER_PATHS)
-    _check_order_paths(order, "read", 1 if review else 0, MAX_ORDER_PATHS)
+    _check_order_paths(order, "allow", 0 if read_only else 1, 0 if read_only else MAX_ORDER_PATHS)
+    _check_order_paths(order, "read", 1 if read_only else 0, MAX_ORDER_PATHS)
     for entry in order["allow"]:
         _check_allow(entry)
     unknown = [p for p in order["read"] if p not in tracked]
     _require(not unknown, '"read" names files git does not track: ' + ", ".join(map(repr, unknown)))
-    if review:
-        _require(order["proof"] == "", 'a review needs "proof": ""')
+    if read_only:
+        _require(order["proof"] == "", f'a {order["kind"]} order needs "proof": ""')
     else:
         _check_proof(order["proof"])
+    return order["kind"]
+
+
+def _check_each(folder: Path, names: List[str], tracked: Set[str]) -> Tuple[List[str], int]:
+    """The problems of the order files, taken in name order, and how many are valid `design` orders."""
+    problems: List[str] = []
+    numbers: Set[str] = set()
+    designs = 0
+    for name in names:
+        try:
+            _require(ORDER_NAME.fullmatch(name), "the file name must be <nn>-<slug>.json")
+            _require(name[:2] not in numbers, f"number {name[:2]} is used twice")
+            numbers.add(name[:2])
+            if _check_order(folder / name, tracked) == "design":
+                designs += 1
+                _require(designs == 1, "only one `design` order per batch")
+        except (ValueError, RecursionError) as exc:
+            problems.append(f"{name!r}: {exc}")
+    return problems, designs
+
+
+def _check_design_offer(repo: Path, designs: int) -> List[str]:
+    offer = _read_own(repo / HANDOFF_DIR / CONTRACTOR_FILE, limit=MAX_OFFER_BYTES) or b""
+    if not designs or b"`design`" in offer:
+        return []
+    return ["the offer takes no `design` order: launch the reviewer yourself"]
 
 
 def check_orders(repo: Path) -> List[str]:
@@ -544,16 +572,8 @@ def check_orders(repo: Path) -> List[str]:
         return [f"no work order in {where}/"]
     problems = [] if len(names) <= MAX_ORDERS else [f"{len(names)} work orders: at most {MAX_ORDERS} at once"]
     tracked = {p for p in _git(repo, "ls-files", "-z").stdout.split("\0") if p}
-    numbers: Set[str] = set()
-    for name in names:
-        try:
-            _require(ORDER_NAME.fullmatch(name), "the file name must be <nn>-<slug>.json")
-            _require(name[:2] not in numbers, f"number {name[:2]} is used twice")
-            numbers.add(name[:2])
-            _check_order(folder / name, tracked)
-        except (ValueError, RecursionError) as exc:
-            problems.append(f"{name!r}: {exc}")
-    return problems
+    found, designs = _check_each(folder, names, tracked)
+    return problems + found + _check_design_offer(repo, designs)
 
 
 def _handle_orders_ready(repo: Path, mpath: Path, data: dict, cur: dict, baseline: Dict[str, object]) -> int:
