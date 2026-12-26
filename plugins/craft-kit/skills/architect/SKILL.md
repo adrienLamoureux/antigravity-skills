@@ -3,7 +3,8 @@ name: architect
 description: >-
   Internal Engineering Architecture Phase invoked at the AGY-Gemini Orchestrator's discretion:
   (1) AGY-Gemini (Carbon High) writes docs/architecture.md (<= 100 lines) and ADRs without editing
-  product code; (2) AGY-Claude (Sonnet) runs a short Design Review into .handoff/design-review.md.
+  product code; (2) a design check into .handoff/design-review.md: by the contractor when it takes a
+  `design` order, with AGY-Claude (Opus High) as second check for critical work, or instead of it.
 ---
 
 # Architecture Phase (`/architect`)
@@ -14,12 +15,31 @@ An **internal Engineering step** invoked solely at the **`AGY-Gemini` Orchestrat
 
 1. Run `python3 -I ../craft/scripts/craft_status.py .` to inspect milestone context and quota pools.
 2. Read `.handoff/brief.md`, `docs/charter.md`, `docs/spec.md`, and `docs/map.md` (if present). On Round 2+, also read `.handoff/verdict.md`.
-3. **Do NOT write product code.** Write `docs/architecture.md` (**<= 100 lines**: module boundaries, data flow, internal contracts, test strategy) and a short ADR in `docs/decisions/NNN-<slug>.md` when boundaries change.
+3. **Do NOT write product code.** Write `docs/architecture.md` (**<= 100 lines**: module boundaries, data flow, internal contracts, test strategy) and a short ADR in `docs/decisions/NNN-<slug>.md` when boundaries change. Line 2 of `docs/architecture.md` is `Critical: <entry>` or `Critical: no` ("Model and Effort by Criticality" in the rules).
 
-## Step 2 — Design Review (**`AGY-Claude`**, Sonnet, once per milestone)
+## Step 2 — Design Check (once per milestone)
 
-Launch `crafter-auditor`. Set `Model` on the launch (see "Auditor Launches" in the rules; names come from `craft_status.py`).
+The "Design check" row of the rules says who checks.
 
-1. Read ONLY `docs/charter.md`, `docs/spec.md`, and `docs/architecture.md` (do not edit product code).
-2. Check for wrong abstractions, over-engineering, missing edge cases, or spec drift.
-3. Write concise notes to `.handoff/design-review.md` starting with **`APPROVED`** or **`REVISE`**.
+### By the contractor, when `.handoff/contractor.md` holds `` `design` ``
+
+1. Commit the design.
+2. Write exactly this order to `.handoff/work-orders/<nn>-check-design.json`, `<nn>` a number not used yet in this milestone. It is alone in its batch:
+
+```json
+{"version": 1, "kind": "design", "title": "Check the design against the spec",
+ "goal": "Review docs/architecture.md against docs/spec.md and docs/charter.md, before anybody writes code. Report each place where code that follows the design would break the spec, or where the design contradicts itself or leaves out something the spec needs. For each finding: the section or line of the design, what the spec says, what would go wrong, and the fix in one line. Only real faults, no style remarks. Most serious first, at most 30 lines. End with APPROVED or REVISE.",
+ "allow": [], "read": ["docs/architecture.md", "docs/spec.md", "docs/charter.md"], "proof": ""}
+```
+
+3. Run `python3 -I ../craft/scripts/craft_check.py . --orders-ready`, then end your turn.
+4. Back in `orders-done`, `.handoff/design-review.md` is the contractor's answer only when `.handoff/work-orders/results.md` of this batch has the line `- answer: .handoff/design-review.md`; without it, any such file is old. Without that line, or when the answer's last line is neither `APPROVED` nor `REVISE`, the order came back undone: do not rewrite it, have the reviewer below check instead.
+5. When the contractor's answer counts and the work is critical, before the design changes, also launch the reviewer on the same commit, without showing it the contractor's findings. Append its reply to the file under `## Second check: <model name>`.
+
+### By the reviewer (`crafter-auditor`)
+
+Without a `design` order, after one that came back undone, or as second check. Set `Model` on the launch (see "Auditor Launches" in the rules). Name only `docs/charter.md`, `docs/spec.md`, and `docs/architecture.md`. Except as second check, write its reply to `.handoff/design-review.md`, **`APPROVED`** or **`REVISE`** first.
+
+### Then
+
+Check each finding yourself, have the architect (Carbon High) fix the design for the real ones, and commit.

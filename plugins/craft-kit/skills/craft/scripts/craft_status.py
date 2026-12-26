@@ -17,6 +17,8 @@ from typing import Dict, List, Optional
 HANDOFF_DIR = ".handoff"
 MILESTONE_FILE = "milestone.json"
 CONTRACTOR_FILE = "contractor.md"
+EFFORTS = {"Opus": "High", "Carbon": "High", "Sonnet": "Medium", "Neon": "High",
+           "Helium": "Medium", "Hydrogen": "Medium"}  # the rule is in rules/AGENTS.md
 PARTNER_MARKERS = ("partner", "third", "3p", "claude", "anthropic", "gpt", "openai")
 
 
@@ -116,12 +118,12 @@ def read_usage() -> Optional[dict]:
 
 
 def auditor_models(listing: str) -> Dict[str, str]:
-    """Newest Claude Sonnet and Gemini Neon at medium effort in `agy models` output, by launch display name."""
+    """Newest model of each family in EFFORTS, at its effort, in `agy models` output, by launch display name."""
     best: Dict[str, tuple] = {}
     for line in listing.splitlines():
-        m = re.search(r"(?:Claude (Sonnet)|Gemini (?:[\d.]+ )?(Neon))(?: (\d+(?:\.\d+)*))? \(Medium\)", line)
-        if m:
-            family = m.group(1) or m.group(2)
+        m = re.search(r"(?:Claude (Opus|Sonnet)|Gemini (?:[\d.]+ )?(Carbon|Neon|Helium|Hydrogen))(?: (\d+(?:\.\d+)*))? \((\w+)\)", line)
+        family = m and (m.group(1) or m.group(2))
+        if family and m.group(4) == EFFORTS[family]:
             version = tuple(int(x) for x in (m.group(3) or "0").split("."))
             if family not in best or version > best[family][0]:
                 best[family] = (version, m.group(0))
@@ -140,10 +142,20 @@ def read_auditor_models() -> Dict[str, str]:
 
 
 def _format_auditor_models(models: Dict[str, str]) -> str:
-    jobs = (("Sonnet", "design review and security audit"), ("Neon", "every other review"))
-    missing = "not found; run `agy models` and pick the {} (Medium) name"
+    return _format_jobs((("Opus", "architecture review"), ("Carbon", "architecture review if Opus is refused or out of quota"),
+                         ("Sonnet", "security audit"), ("Neon", "every other review")), models)
+
+
+def _format_other_models(models: Dict[str, str]) -> str:
+    return _format_jobs((("Helium", "order writing, building, tests"),
+                         ("Neon", "critical orders and pieces, rewriting a returned order"),
+                         ("Hydrogen", "assigning what the script leaves open")), models)
+
+
+def _format_jobs(jobs: tuple, models: Dict[str, str]) -> str:
+    missing ="not found; run `agy models` and pick the {} ({}) name"
     return "; ".join(
-        f'{job} -> "{models[family]}"' if family in models else f"{job} -> {missing.format(family)}"
+        f'{job} -> "{models[family]}"' if family in models else f"{job} -> {missing.format(family, EFFORTS[family])}"
         for family, job in jobs
     )
 
@@ -190,7 +202,7 @@ def main(argv: Optional[list] = None) -> int:
         print("next: Claude Code (Client PM) -> read .handoff/questions.md and resolve")
     elif cur["state"] in ("ready-for-engineering", "ready-for-shop"):
         if cur["id"] == "m1" or (accepted_count > 0 and accepted_count % 3 == 0):
-            print("hint (engineering): consider AGY-Gemini /architect + AGY-Claude Design Review before coding")
+            print("hint (engineering): consider AGY-Gemini /architect + a design check before coding")
         print("next: AGY-Gemini Orchestrator -> read .handoff/brief.md and run /craft")
     elif cur["state"] == "rejected":
         print("next: AGY-Gemini Orchestrator -> read .handoff/verdict.md and run /remediate")
@@ -205,7 +217,9 @@ def main(argv: Optional[list] = None) -> int:
         print(f"AGY-Gemini pool: {_format_pool(pools['gemini'])}")
         print(f"AGY-Claude (partner) pool: {_format_pool(pools['partner'])}")
     if not a.no_usage:
-        print(f"Models for crafter-auditor launches: {_format_auditor_models(read_auditor_models())}")
+        models = read_auditor_models()
+        print(f"Models for crafter-auditor launches: {_format_auditor_models(models)}")
+        print(f"Models for other launches: {_format_other_models(models)}")
     return 0
 
 

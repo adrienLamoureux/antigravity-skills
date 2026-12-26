@@ -11,6 +11,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -118,19 +119,48 @@ class CraftTests(unittest.TestCase):
     def test_auditor_models_split_claude_and_gemini(self) -> None:
         listing = "\n".join((
             "gemini-4-neon-medium\tGemini Neon (Medium)",
+            "gemini-4-neon-high\tGemini Neon (High)",
+            "gemini-4-neon-xhigh\tGemini Neon (XHigh)",
+            "gemini-4-carbon-high\tGemini Carbon (High)",
+            "gemini-4-carbon-medium\tGemini Carbon (Medium)",
             "claude-sonnet-5-5-medium\tClaude Sonnet 5.5 (Medium)",
             "claude-sonnet-5-10-medium\tClaude Sonnet 5.10 (Medium)",
             "claude-opus-5-5-high\tClaude Opus 5.5 (High)",
             "claude-opus-5-5-medium\tClaude Opus 5.5 (Medium)",
         ))
         models = craft_status.auditor_models(listing)
-        self.assertEqual(models, {"Sonnet": "Claude Sonnet 5.10 (Medium)", "Neon": "Gemini Neon (Medium)"})
-        self.assertEqual(craft_status.auditor_models("gemini-helium-medium\tGemini Helium (Medium)"), {})
-        self.assertIn("agy models", craft_status._format_auditor_models({}))
+        self.assertEqual(models, {
+            "Opus": "Claude Opus 5.5 (High)", "Carbon": "Gemini Carbon (High)",
+            "Sonnet": "Claude Sonnet 5.10 (Medium)", "Neon": "Gemini Neon (High)"})
+        self.assertEqual(craft_status.auditor_models("gemini-4-neon-medium\tGemini Neon (Medium)"), {})
+        self.assertIn("pick the Neon (High) name", craft_status._format_auditor_models({}))
         self.assertEqual(
             craft_status._format_auditor_models(models),
-            'design review and security audit -> "Claude Sonnet 5.10 (Medium)"; every other review -> "Gemini Neon (Medium)"',
+            'architecture review -> "Claude Opus 5.5 (High)"; '
+            'architecture review if Opus is refused or out of quota -> "Gemini Carbon (High)"; '
+            'security audit -> "Claude Sonnet 5.10 (Medium)"; every other review -> "Gemini Neon (High)"',
         )
+
+    def test_status_prints_the_models_for_other_launches(self) -> None:
+        listing = "\n".join((
+            "gemini-helium-medium\tGemini Helium (Medium)", "gemini-helium-high\tGemini Helium (High)",
+            "gemini-4-neon-high\tGemini Neon (High)", "gemini-4-hydrogen-medium\tGemini 4 Hydrogen (Medium)",
+        ))
+        models = craft_status.auditor_models(listing)
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp) / "demo"
+            _init_repo(repo)
+            out = io.StringIO()
+            with mock.patch.object(craft_status, "read_usage", return_value=None), \
+                    mock.patch.object(craft_status, "read_auditor_models", return_value=models), \
+                    contextlib.redirect_stdout(out):
+                self.assertEqual(craft_status.main([str(repo)]), 0)
+        self.assertIn(
+            '\nModels for other launches: order writing, building, tests -> "Gemini Helium (Medium)"; '
+            'critical orders and pieces, rewriting a returned order -> "Gemini Neon (High)"; '
+            'assigning what the script leaves open -> "Gemini 4 Hydrogen (Medium)"\n', out.getvalue())
+        self.assertIn("not found; run `agy models` and pick the Hydrogen (Medium) name",
+                      craft_status._format_other_models({}))
 
     def test_blocks_factory_dir_tamper(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -229,6 +259,7 @@ class CraftTests(unittest.TestCase):
 ORDER = {"version": 1, "kind": "build", "title": "Add double", "goal": "Write double(n).\nReturn n * 2.",
          "allow": ["app.py", "lib/**"], "read": ["docs/spec.md"], "proof": "python3 -m unittest tests.test_base"}
 REVIEW = {**ORDER, "kind": "review", "allow": [], "proof": ""}
+DESIGN = {**REVIEW, "kind": "design"}
 BAD_ORDERS = {
     "missing key": {k: v for k, v in ORDER.items() if k != "proof"},
     "extra key": {**ORDER, "note": "x"},
@@ -259,6 +290,9 @@ BAD_ORDERS = {
     "review with allow": {**REVIEW, "allow": ["app.py"]},
     "review with proof": {**REVIEW, "proof": "true"},
     "review of nothing": {**REVIEW, "read": []},
+    "design with allow": {**DESIGN, "allow": ["app.py"]},
+    "design with proof": {**DESIGN, "proof": "true"},
+    "design of nothing": {**DESIGN, "read": []},
 }
 
 
@@ -298,6 +332,19 @@ class OrdersTests(unittest.TestCase):
                 self.state(state)
                 rc, out = self.run_check()
                 self.assertEqual((rc, self.state()), (0, "orders-ready"), out)
+
+    def test_a_design_order_needs_the_offer_and_is_alone_of_its_kind(self) -> None:
+        self.put(DESIGN, "01-check-design.json")
+        rc, out = self.run_check()
+        self.assertEqual((rc, self.state()), (1, "ready-for-engineering"))
+        self.assertIn("the offer takes no `design` order: launch the reviewer yourself", out)
+        self.offer.write_text("# A contractor is offered\n`review` or `design`\n", encoding="utf-8")
+        self.put(DESIGN, "02-again.json")
+        rc, out = self.run_check()
+        self.assertEqual((rc, self.state()), (1, "ready-for-engineering"))
+        self.assertIn("'02-again.json': only one `design` order per batch", out)
+        self.put(REVIEW, "02-again.json")
+        self.assertEqual((self.run_check()[0], self.state()), (0, "orders-ready"))
 
     def test_other_states_are_refused(self) -> None:
         self.put(ORDER)
