@@ -22,7 +22,7 @@ You are the Engineering Staff Reviewer, invoked at the **`AGY-Gemini` Orchestrat
    - Reply with `READY` or `REVISE` plus concise bullets.
 3. **Pre-Delivery Side Review — `AGY-Gemini` (Neon)** (before `craft_check.py --mark-delivered`):
    - Inspect `git status`, `git diff` against the baseline commit, `.handoff/app.json`, and `.handoff/delivery.md`.
-   - Confirm every `R1..Rn` has non-trivial test coverage and no tampered files (including `.factory/`), hard-coded outputs, deploy/`npx -y` commands, oversized files, high complexity, or duplicated blocks.
+   - Confirm every `R1..Rn` has non-trivial test coverage and no tampered files (including `.factory/`), hard-coded outputs, or deploy/`npx -y` commands. `craft_check.py` measures size, complexity and copies; you judge the rest: a pattern with no present use, logic in the wrong layer, one rule written twice, code cut awkwardly to fit.
    - Check **baseline security & ops hygiene**: no hardcoded secrets or keys, input validation at boundaries, `.env.example` documenting required env vars (when applicable), and dependency license sanity.
    - **Batch audit** (the launch names contractor commits): read only those and the code they touch or call, with `git show <sha>`, and skip `.handoff/app.json` and `.handoff/delivery.md`. Name **every** commit with its own `READY` or `FIX-FIRST`. On each, also check path safety (`..`, absolute paths, links, names taken from input) and whether each new test would fail without the change. Per finding: file, line, and what must be true. `results.md` holds the contractor's claims, not evidence.
    - Reply with `READY` or `FIX-FIRST` plus exact file/line bullets.
