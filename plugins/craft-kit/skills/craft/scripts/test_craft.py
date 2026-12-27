@@ -16,6 +16,7 @@ from unittest import mock
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
+import assign_orders
 import craft_check  # noqa: E402
 import craft_status  # noqa: E402
 
@@ -263,6 +264,7 @@ ORDER = {"version": 1, "kind": "build", "title": "Add double", "goal": "Write do
          "allow": ["app.py", "lib/**"], "read": ["docs/spec.md"], "proof": "python3 -m unittest tests.test_base"}
 REVIEW = {**ORDER, "kind": "review", "allow": [], "proof": ""}
 DESIGN = {**REVIEW, "kind": "design"}
+TEST_FIRST = {**ORDER, "kind": "test-first", "allow": ["tests/test_double.py"]}
 BAD_ORDERS = {
     "missing key": {k: v for k, v in ORDER.items() if k != "proof"},
     "extra key": {**ORDER, "note": "x"},
@@ -348,6 +350,25 @@ class OrdersTests(unittest.TestCase):
         self.assertIn("'02-again.json': only one `design` order per batch", out)
         self.put(REVIEW, "02-again.json")
         self.assertEqual((self.run_check()[0], self.state()), (0, "orders-ready"))
+
+    def test_a_test_first_order_needs_the_offer(self) -> None:
+        self.put(TEST_FIRST)
+        rc, out = self.run_check()
+        self.assertEqual((rc, self.state()), (1, "ready-for-engineering"))
+        self.assertIn("the offer takes no `test-first` order: write those tests yourself", out)
+        self.offer.write_text("# A contractor is offered\n- `test-first`: new tests\n", encoding="utf-8")
+        rc, out = self.run_check()
+        self.assertEqual((rc, self.state()), (0, "orders-ready"), out)
+
+    def test_a_sensitive_test_first_order_never_reaches_vibe(self) -> None:
+        self.put(TEST_FIRST)
+        label = {"level": "sensitive", "needs": [], "why": "sign-in"}
+        (self.repo / ".handoff/labels.json").write_text(json.dumps({"01-add-double": label}), encoding="utf-8")
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+            rc = assign_orders.main([str(self.repo), "--vibe", "01-add-double"])
+        self.assertEqual(rc, 1)
+        self.assertIn("never for Vibe: 01-add-double", out.getvalue())
 
     def test_other_states_are_refused(self) -> None:
         self.put(ORDER)

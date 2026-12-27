@@ -1,4 +1,4 @@
-# `.handoff/` Protocol (Shared with `factory-kit` 1.3.0)
+# `.handoff/` Protocol (Shared with `factory-kit` 1.4.0)
 
 | Path | Owner | Purpose |
 |---|---|---|

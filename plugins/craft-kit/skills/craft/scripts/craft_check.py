@@ -67,7 +67,8 @@ WRAPPERS = ("env", "sudo", "time", "nohup", "command", "exec", "nice")
 SEPARATOR_CHARS = set(";&|()")
 
 # Work orders: the same limits as factory-kit's work_orders.py, which has the last word.
-ORDER_KINDS = ("build", "test", "fix", "review", "design")
+ORDER_KINDS = ("build", "test", "test-first", "fix", "review", "design")
+NEWER_KINDS = {"design": "launch the reviewer yourself", "test-first": "write those tests yourself"}
 READ_ONLY = ("review", "design")
 MAX_OFFER_BYTES = 64 * 1024
 ORDER_KEYS = {"version", "kind", "title", "goal", "allow", "read", "proof"}
@@ -441,29 +442,27 @@ def _check_order(path: Path, tracked: Set[str]) -> str:
     return order["kind"]
 
 
-def _check_each(folder: Path, names: List[str], tracked: Set[str]) -> Tuple[List[str], int]:
-    """The problems of the order files, taken in name order, and how many are valid `design` orders."""
+def _check_each(folder: Path, names: List[str], tracked: Set[str]) -> Tuple[List[str], Set[str]]:
+    """The problems of the order files, taken in name order, and the kinds of the valid ones."""
     problems: List[str] = []
-    numbers: Set[str] = set()
-    designs = 0
+    numbers, kinds = set(), set()
     for name in names:
         try:
             _require(ORDER_NAME.fullmatch(name), "the file name must be <nn>-<slug>.json")
             _require(name[:2] not in numbers, f"number {name[:2]} is used twice")
             numbers.add(name[:2])
-            if _check_order(folder / name, tracked) == "design":
-                designs += 1
-                _require(designs == 1, "only one `design` order per batch")
+            kind = _check_order(folder / name, tracked)
+            _require(kind != "design" or kind not in kinds, "only one `design` order per batch")
+            kinds.add(kind)
         except (ValueError, RecursionError) as exc:
             problems.append(f"{name!r}: {exc}")
-    return problems, designs
+    return problems, kinds
 
 
-def _check_design_offer(repo: Path, designs: int) -> List[str]:
+def _check_offer(repo: Path, kinds: Set[str]) -> List[str]:
     offer = _read_own(repo / HANDOFF_DIR / CONTRACTOR_FILE, limit=MAX_OFFER_BYTES) or b""
-    if not designs or b"`design`" in offer:
-        return []
-    return ["the offer takes no `design` order: launch the reviewer yourself"]
+    return [f"the offer takes no `{kind}` order: {instead}" for kind, instead in NEWER_KINDS.items()
+            if kind in kinds and f"`{kind}`".encode() not in offer]
 
 
 def check_orders(repo: Path) -> List[str]:
@@ -476,8 +475,8 @@ def check_orders(repo: Path) -> List[str]:
         return [f"no work order in {where}/"]
     problems = [] if len(names) <= MAX_ORDERS else [f"{len(names)} work orders: at most {MAX_ORDERS} at once"]
     tracked = {p for p in _git(repo, "ls-files", "-z").stdout.split("\0") if p}
-    found, designs = _check_each(folder, names, tracked)
-    return problems + found + _check_design_offer(repo, designs)
+    found, kinds = _check_each(folder, names, tracked)
+    return problems + found + _check_offer(repo, kinds)
 
 
 def _handle_orders_ready(repo: Path, mpath: Path, data: dict, cur: dict, baseline: Dict[str, object]) -> int:
