@@ -137,14 +137,16 @@ class CraftTests(unittest.TestCase):
         self.assertEqual(
             craft_status._format_auditor_models(models),
             'architecture review -> "Claude Opus 5.5 (High)"; '
-            'architecture review if Opus is refused or out of quota -> "Gemini Carbon (High)"; '
-            'security audit -> "Claude Sonnet 5.10 (Medium)"; every other review -> "Gemini Neon (High)"',
+            'health check, or design check of critical work, if Opus is refused or out of quota -> "Gemini Carbon (High)"; '
+            'security audit -> "Claude Sonnet 5.10 (Medium)"; '
+            'every other review, or design check of other work if Opus is refused or out of quota -> "Gemini Neon (High)"',
         )
 
     def test_status_prints_the_models_for_other_launches(self) -> None:
         listing = "\n".join((
             "gemini-helium-medium\tGemini Helium (Medium)", "gemini-helium-high\tGemini Helium (High)",
             "gemini-4-neon-high\tGemini Neon (High)", "gemini-4-hydrogen-medium\tGemini 4 Hydrogen (Medium)",
+            "gemini-4-carbon-high\tGemini Carbon (High)",
         ))
         models = craft_status.auditor_models(listing)
         with tempfile.TemporaryDirectory() as tmp:
@@ -157,7 +159,8 @@ class CraftTests(unittest.TestCase):
                 self.assertEqual(craft_status.main([str(repo)]), 0)
         self.assertIn(
             '\nModels for other launches: order writing, building, tests -> "Gemini Helium (Medium)"; '
-            'critical orders and pieces, rewriting a returned order -> "Gemini Neon (High)"; '
+            'architecture, critical orders and pieces, rewriting a returned order -> "Gemini Neon (High)"; '
+            'architecture of critical work -> "Gemini Carbon (High)"; '
             'assigning what the script leaves open -> "Gemini 4 Hydrogen (Medium)"\n', out.getvalue())
         self.assertIn("not found; run `agy models` and pick the Hydrogen (Medium) name",
                       craft_status._format_other_models({}))

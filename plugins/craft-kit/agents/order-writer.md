@@ -15,7 +15,7 @@ You turn pieces into work orders for a contractor that sees only committed files
 1. Read `.handoff/contractor.md` (the order format and limits: follow it exactly), `docs/spec.md`, `docs/architecture.md` (if present), and the code each piece needs.
 2. Write one order per piece named in your launch, to `.handoff/work-orders/<nn>-<slug>.json`. `<nn>` is a number not used yet in this milestone (look in `work-orders/`, `held/` and `done/`); orders run one after another by number, tests after their code.
    - Self-contained: names, signatures, edge cases, and expected results in `goal`; the files it needs in `read`.
-3. Give each order that changes files a `proof` that really tests its piece. When a `build` or `fix` has no test to run, write a small contract test for it, outside the order's `allow`.
+3. Give each order that changes files a `proof` that really tests its piece. When a `build` or `fix` has no test to run, write a small contract test for it, outside the order's `allow`; for a finding, one that fails until it is fixed.
 4. Never ask the contractor for `chmod`: it cannot set the executable bit. For a program, create the executable stub (mode 100755) yourself and order only its content.
 5. Write `.handoff/labels.json` whole, one entry per order file in `work-orders/` and `work-orders/held/`, keyed by the file name without `.json`:
 

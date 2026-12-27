@@ -2,7 +2,7 @@
 name: architect
 description: >-
   Internal Engineering Architecture Phase invoked at the AGY-Gemini Orchestrator's discretion:
-  (1) AGY-Gemini (Carbon High) writes docs/architecture.md (<= 100 lines) and ADRs without editing
+  (1) AGY-Gemini (Neon High; Carbon High for critical work) writes docs/architecture.md (<= 100 lines) and ADRs without editing
   product code; (2) a design check into .handoff/design-review.md: by the contractor when it takes a
   `design` order, with AGY-Claude (Opus High) as second check for critical work, or instead of it.
 ---
@@ -11,11 +11,11 @@ description: >-
 
 An **internal Engineering step** invoked solely at the **`AGY-Gemini` Orchestrator's** discretion (e.g., `m1` greenfield, new data model/auth/API/cross-module contract, Round 2+ structural rejection, or every 3rd accepted milestone). `.handoff/milestone.json` stays in `ready-for-engineering` (or `rejected`) throughout — **`Claude Code` (`factory-kit`)** does not track or gate this step.
 
-## Step 1 — Architecture Design (**`AGY-Gemini`**, Carbon High)
+## Step 1 — Architecture Design (**`AGY-Gemini`**, Neon High; Carbon High for critical work)
 
 1. Run `python3 -I ../craft/scripts/craft_status.py .` to inspect milestone context and quota pools.
-2. Read `.handoff/brief.md`, `docs/charter.md`, `docs/spec.md`, and `docs/map.md` (if present). On Round 2+, also read `.handoff/verdict.md`.
-3. **Do NOT write product code.** Write `docs/architecture.md` (**<= 100 lines**: module boundaries, data flow, internal contracts, test strategy) and a short ADR in `docs/decisions/NNN-<slug>.md` when boundaries change. Line 2 of `docs/architecture.md` is `Critical: <entry>` or `Critical: no` ("Model and Effort by Criticality" in the rules).
+2. Read `.handoff/brief.md`, `docs/charter.md`, `docs/spec.md`, and `docs/map.md` (if present). On Round 2+, also read `.handoff/verdict.md`. Decide first whether the work is critical, and tell the architect.
+3. **Do NOT write product code.** Write `docs/architecture.md` (**<= 100 lines**, no line budgets per module, no repeated spec text: module boundaries, data flow, internal contracts, test strategy) and an ADR of at most 40 short lines in `docs/decisions/NNN-<slug>.md` when boundaries change. Line 2 of `docs/architecture.md` is `Critical: <entry>` or `Critical: no` ("Model and Effort by Criticality" in the rules).
 
 ## Step 2 — Design Check (once per milestone)
 
@@ -42,4 +42,4 @@ Without a `design` order, after one that came back undone, or as second check. S
 
 ### Then
 
-Check each finding yourself, have the architect (Carbon High) fix the design for the real ones, and commit.
+Check each finding yourself, have the architect (same model as the design) fix the design for the real ones, and commit. If the check shows the work is critical after all, correct line 2, use Carbon for the fix, and get the second check.

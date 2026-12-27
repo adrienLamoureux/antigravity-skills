@@ -19,7 +19,7 @@ import assign_orders
 import craft_check
 
 PLUGIN = SCRIPTS.parents[2]
-VERSION = "0.5.0"
+VERSION = "0.5.1"
 MAX_DESCRIPTION = 1024
 DESIGN_READ = ["docs/architecture.md", "docs/spec.md", "docs/charter.md"]
 
@@ -81,6 +81,29 @@ class TextTests(unittest.TestCase):
             fields = _frontmatter(path)
             self.assertEqual(fields.get("name"), name, path)
             self.assertTrue(0 < len(fields.get("description", "")) <= MAX_DESCRIPTION, path)
+
+    def test_one_audit_covers_a_batch_and_findings_go_back(self) -> None:
+        for path in PLUGIN.rglob("*.md"):
+            self.assertNotIn("every contractor commit", path.read_text(encoding="utf-8"), path)
+        self.assertIn("**Fixes.**", (PLUGIN / "skills/craft/SKILL.md").read_text(encoding="utf-8"))
+        self.assertIn("**Batch audit**", (PLUGIN / "agents/crafter-auditor.md").read_text(encoding="utf-8"))
+
+    def test_only_critical_work_gets_the_costliest_architect(self) -> None:
+        for path in PLUGIN.rglob("*.md"):
+            text = path.read_text(encoding="utf-8")
+            for old in ("core logic across modules", "Never move architecture work", "Never Neon"):
+                self.assertNotIn(old, text, path)
+        self.assertIn("data that cannot be restored", (PLUGIN / "rules/AGENTS.md").read_text(encoding="utf-8"))
+
+    def test_repairs_come_first_and_reach_the_contractor_in_round_2_only(self) -> None:
+        craft = (PLUGIN / "skills/craft/SKILL.md").read_text(encoding="utf-8")
+        fixes = next(line for line in craft.splitlines() if "**Fixes.**" in line)
+        self.assertIn('builds on a faulty piece gets a new number after the fix, and the fix in its "needs"', fixes)
+        remediate = (PLUGIN / "skills/remediate/SKILL.md").read_text(encoding="utf-8")
+        handed = [line for line in remediate.splitlines() if "contractor" in line]
+        self.assertTrue(handed)
+        for line in handed:
+            self.assertIn("round 2", line.lower(), line)
 
     def test_the_version_agrees(self) -> None:
         manifest = json.loads((PLUGIN / "plugin.json").read_text(encoding="utf-8"))
