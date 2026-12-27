@@ -1,11 +1,12 @@
-# `.handoff/` Protocol (Shared with `factory-kit` 1.2.1)
+# `.handoff/` Protocol (Shared with `factory-kit` 1.3.0)
 
 | Path | Owner | Purpose |
 |---|---|---|
 | `docs/charter.md` | Client (`factory-kit`, approved) | Goal, non-goals, kill criteria, stack, milestones |
 | `docs/spec.md` | Client (`factory-kit`) | Numbered behavioral requirements (`R1..Rn`), public contract |
 | `docs/map.md` | Script (`factory_tool.py`) | Auto-generated repo map (do not edit) |
-| `.handoff/milestone.json` | Shared state | Milestone state, round, `accepted_count`, baseline SHA-256 hashes, last verify |
+| `.quality.json` | Client (`factory-kit`, optional) | Code-rule limits, config modules, layers. Read from the base commit; a change fails the check |
+| `.handoff/milestone.json` | Shared state | Milestone state, round, `accepted_count`, baseline SHA-256 hashes, last verify. Code rules: `code_rules_sha`; per milestone `quality_base` (first handoff's commit, else `baseline.head`) and `quality_exceptions` (a `key` is allowed up to its `value`). Older files lack them |
 | `.handoff/research-brief.md` | Client (`factory-kit`, optional) | Pre-spec research questions and guardrails |
 | `.handoff/research.md` | Engineering (`craft-kit`, optional) | Verified API/dataset/pattern findings, mock strategy, open product choices |
 | `.handoff/questions.md` | Engineering (`craft-kit`, optional) | Structured pushback / blockers with 2–3 concrete options |

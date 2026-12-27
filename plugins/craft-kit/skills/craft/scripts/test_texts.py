@@ -19,9 +19,27 @@ import assign_orders
 import craft_check
 
 PLUGIN = SCRIPTS.parents[2]
-VERSION = "0.5.1"
+VERSION = "0.6.0"
 MAX_DESCRIPTION = 1024
 DESIGN_READ = ["docs/architecture.md", "docs/spec.md", "docs/charter.md"]
+MAX_ADDED_WORDS = 90
+# The role texts about the code rules, and the words of the text each one replaced. List markers are no words.
+RULE_TEXTS = {
+    "rules/AGENTS.md": (
+        "7. Keep changes clean: `craft_check.py` fails new or worsened code over the limits that "
+        "`code_rules.py limits` prints, plus silencers, blocks copied in product code, import cycles and use of "
+        "another module's private names. If a limit does not fit, ask in `.handoff/questions.md`; never cut code "
+        "awkwardly to pass.", 32),
+    "agents/architect.md": (
+        "   - Layers: services import no HTTP or UI code; one middleware place checks requests; one config module "
+        "reads the environment.\n"
+        "   - Start with plain functions and modules; add a class or pattern only to remove a duplicate, a private "
+        "access or a growing if-chain that exists now\n", 0),
+    "agents/crafter-auditor.md": (
+        "tampered files (including `.factory/`), hard-coded outputs, or deploy/`npx -y` commands. "
+        "`craft_check.py` measures size, complexity and copies; you judge the rest: a pattern with no present use, "
+        "logic in the wrong layer, one rule written twice, code cut awkwardly to fit.", 16),
+}
 
 
 def _json_block(path: Path) -> str:
@@ -104,6 +122,13 @@ class TextTests(unittest.TestCase):
         self.assertTrue(handed)
         for line in handed:
             self.assertIn("round 2", line.lower(), line)
+
+    def test_the_texts_about_the_code_rules(self) -> None:
+        added = 0
+        for name, (words, replaced) in RULE_TEXTS.items():
+            self.assertIn(words, (PLUGIN / name).read_text(encoding="utf-8"), name)
+            added += sum(word not in ("-", "7.") for word in words.split()) - replaced
+        self.assertLessEqual(added, MAX_ADDED_WORDS)
 
     def test_the_version_agrees(self) -> None:
         manifest = json.loads((PLUGIN / "plugin.json").read_text(encoding="utf-8"))

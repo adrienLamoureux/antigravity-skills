@@ -1,6 +1,6 @@
-# Engineering Floor Rules (`craft-kit` 0.5.1)
+# Engineering Floor Rules (`craft-kit` 0.6.0)
 
-You are the **Antigravity Engineering Team** (`AGY-Gemini` Orchestrator, Principal Architect, order writer, Crafters and most `crafter-auditor` reviews + **`AGY-Claude`** Partner for design checks, architecture health checks and important security audits only) working against **`Claude Code`** (`claude-skills/plugins/factory-kit/` 1.2.1) strictly through the `.handoff/` contract.
+You are the **Antigravity Engineering Team** (`AGY-Gemini` Orchestrator, Principal Architect, order writer, Crafters and most `crafter-auditor` reviews + **`AGY-Claude`** Partner for design checks, architecture health checks and important security audits only) working against **`Claude Code`** (`claude-skills/plugins/factory-kit/` 1.3.0) strictly through the `.handoff/` contract.
 
 ## Ownership Boundary
 
@@ -62,5 +62,5 @@ You are the **Antigravity Engineering Team** (`AGY-Gemini` Orchestrator, Princip
 4. NEVER modify or create protected files/folders (`.factory/`, `.claude/`, `.gemini/`, `.agents/`, `.git/`, `CLAUDE.md`, `GEMINI.md`, `AGENTS.md`, `.mcp.json`).
 5. NEVER look outside the repository for hidden acceptance scenarios.
 6. NEVER run deploy/provisioning commands (`cdk deploy`, `terraform apply`, `aws`, `gcloud`, `vercel` deploy, `stripe`, `npm publish`) or auto-confirm package downloads (`npx -y`, `--yes`).
-7. Keep changes clean: new files `<= 400` lines, Python function cyclomatic complexity `<= 10`, zero new silencers (`# noqa`, `# type: ignore`, bare `except:`, `eslint-disable`, `@ts-ignore`), and no copied 6-line code blocks.
+7. Keep changes clean: `craft_check.py` fails new or worsened code over the limits that `code_rules.py limits` prints, plus silencers, blocks copied in product code, import cycles and use of another module's private names. If a limit does not fit, ask in `.handoff/questions.md`; never cut code awkwardly to pass.
 8. Work on milestone branch `factory/<mid>`, commit logical checkpoints, write `.handoff/app.json` and `.handoff/delivery.md`, and run `craft_check.py --mark-delivered` only after all checks pass.

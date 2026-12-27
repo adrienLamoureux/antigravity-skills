@@ -4,7 +4,7 @@
 Verifies before handing a milestone back to client-kit:
   1. Tamper guard: docs/charter.md, docs/spec.md, pre-existing tests, and agent configs match baseline.
   2. app.json & package.json guard: valid schema, localhost-only HTTP, no deploy/provisioning or npx -y.
-  3. Quality ratchets: Python complexity <= 10, new files <= 400 lines, no new silencers, no 6-line dups.
+  3. Code rules: new or worsened code must keep the limits `code_rules.py limits` prints; warnings never fail.
   4. Full test suite command from .handoff/app.json exits 0.
   5. With --mark-delivered (and clean git tree), advances .handoff/milestone.json state to `delivered`.
   6. With --orders-ready (and clean git tree), checks every .handoff/work-orders/*.json by the rules factory-kit
@@ -15,7 +15,6 @@ Standard library only, Python 3.9+.
 from __future__ import annotations
 
 import argparse
-import ast
 import hashlib
 import json
 import os
@@ -26,10 +25,13 @@ import subprocess
 import sys
 import tempfile
 import unicodedata
-from collections import defaultdict
 from pathlib import Path
 from typing import Dict, List, Optional, Set, Tuple
 from urllib.parse import urlparse
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # `python3 -I` leaves the script's folder out
+
+import code_rules
 
 HANDOFF_DIR = ".handoff"
 MILESTONE_FILE = "milestone.json"
@@ -41,22 +43,10 @@ ORDERS_DIR = "work-orders"
 CHARTER_PATH = "docs/charter.md"
 SPEC_PATH = "docs/spec.md"
 
-MAX_COMPLEXITY = 10
-MAX_NEW_FILE_LINES = 400
-DUP_WINDOW = 6
 LOCAL_HOSTS = ("127.0.0.1", "localhost")
-CODE_SUFFIXES = (".py", ".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx")
-SKIP_DIRS = {".git", ".handoff", "node_modules", "__pycache__", ".venv", "venv", "dist", "build", ".next"}
 PROTECTED_DIRS = (".claude", ".gemini", ".agents", ".git", ".factory")
 PROTECTED_FILES = (".mcp.json", "claude.md", "claude.local.md", "gemini.md", "agents.md")
 
-SILENCER_RES = (
-    ("noqa", re.compile(r"#\s*noqa\b")),
-    ("type-ignore", re.compile(r"#\s*type:\s*ignore\b")),
-    ("bare-except", re.compile(r"^\s*except\s*:")),
-    ("eslint-disable", re.compile(r"eslint-disable\b")),
-    ("ts-ignore", re.compile(r"@ts-(?:ignore|expect-error)\b")),
-)
 YES_SHORT = re.compile(r"^-[A-Za-z]*y[A-Za-z]*$")
 NPM_CONFIG_YES = re.compile(r"(?:--npm[_-]config[_-]yes|npm_config_yes=)", re.I)
 SHELL_C = re.compile(r"^-[A-Za-z]*c$")
@@ -294,112 +284,26 @@ def check_app(repo: Path) -> Tuple[Optional[dict], List[str]]:
     return data, issues
 
 
-def _py_cc(node: ast.AST) -> int:
-    score = 1
-    for child in ast.walk(node):
-        if isinstance(child, (ast.If, ast.For, ast.AsyncFor, ast.While, ast.ExceptHandler, ast.With, ast.AsyncWith, ast.IfExp)):
-            score += 1
-        elif isinstance(child, ast.BoolOp):
-            score += max(0, len(child.values) - 1)
-        elif isinstance(child, ast.comprehension):
-            score += 1 + len(child.ifs)
-    return score
-
-
-def _complexities(src: str) -> Dict[str, int]:
+def check_ratchets(repo: Path, cur: Dict[str, object]) -> List[str]:
+    """Return what the code rules block since the milestone's first handoff, and print their warnings."""
+    baseline = cur.get("baseline")
+    head = baseline.get("head") if isinstance(baseline, dict) else ""
+    listed = cur.get("quality_exceptions")
+    allowed = [x for x in listed if isinstance(x, dict)] if isinstance(listed, list) else []
     try:
-        tree = ast.parse(src)
-    except SyntaxError:
-        return {}
-    out: Dict[str, int] = {}
-
-    class V(ast.NodeVisitor):
-        def __init__(self) -> None:
-            self.prefix: List[str] = []
-
-        def visit_ClassDef(self, n: ast.ClassDef) -> None:
-            self.prefix.append(n.name)
-            self.generic_visit(n)
-            self.prefix.pop()
-
-        def visit_FunctionDef(self, n: ast.FunctionDef) -> None:
-            out[".".join(self.prefix + [n.name])] = _py_cc(n)
-
-        def visit_AsyncFunctionDef(self, n: ast.AsyncFunctionDef) -> None:
-            out[".".join(self.prefix + [n.name])] = _py_cc(n)
-
-    V().visit(tree)
-    return out
+        report = code_rules.check_repo(repo, str(cur.get("quality_base") or head or ""), allowed)
+    except code_rules.RulesError as exc:
+        return [f"code rules cannot run: {exc}"]
+    for finding in report.warnings:
+        print(f"  warning: {finding.text()}")
+    return [finding.text() for finding in report.blocking]
 
 
-def check_ratchets(repo: Path, base_head: str) -> List[str]:
-    violations: List[str] = []
-    changed = set(_git_changed(repo))
-    if base_head:
-        changed.update(ln.strip() for ln in _git(repo, "diff", "--name-only", base_head, "HEAD").stdout.splitlines() if ln.strip())
-    code_changed = sorted(rel for rel in changed if rel.endswith(CODE_SUFFIXES))
-    for rel in code_changed:
-        p = repo / rel
-        if not p.is_file() or p.is_symlink():
-            continue
-        src = p.read_text(encoding="utf-8", errors="replace")
-        old_proc = _git(repo, "show", f"{base_head}:{rel}") if base_head else None
-        old_src = old_proc.stdout if (old_proc and old_proc.returncode == 0) else None
-        if old_src is None and len(src.splitlines()) > MAX_NEW_FILE_LINES:
-            violations.append(f"file too large (new): {rel} has {len(src.splitlines())} lines (max {MAX_NEW_FILE_LINES})")
-        if rel.endswith(".py"):
-            old_cc = _complexities(old_src) if old_src else {}
-            for fn, cc in sorted(_complexities(src).items()):
-                if cc > MAX_COMPLEXITY and (fn not in old_cc or cc > old_cc[fn]):
-                    violations.append(f"complexity > {MAX_COMPLEXITY}: {rel}:{fn} = {cc}")
-    # Silencers in added lines
-    diffs = [_git(repo, "diff", "-U0", "HEAD").stdout]
-    if base_head:
-        diffs.append(_git(repo, "diff", "-U0", base_head, "HEAD").stdout)
-    added: Dict[str, List[str]] = defaultdict(list)
-    for text in diffs:
-        cur = ""
-        for ln in text.splitlines():
-            if ln.startswith("+++ b/"):
-                cur = ln[6:].strip()
-            elif ln.startswith("+") and not ln.startswith("+++") and cur:
-                added[cur].append(ln[1:])
-    for rel in _git(repo, "ls-files", "--others", "--exclude-standard").stdout.splitlines():
-        rel = rel.strip()
-        p = repo / rel
-        if rel.endswith(CODE_SUFFIXES) and p.is_file() and not p.is_symlink():
-            added[rel].extend(p.read_text(encoding="utf-8", errors="replace").splitlines())
-    for rel, lines in sorted(added.items()):
-        if not rel.endswith(CODE_SUFFIXES):
-            continue
-        for ln in lines:
-            for label, rx in SILENCER_RES:
-                if rx.search(ln):
-                    violations.append(f"new silencer ({label}) in {rel}: {ln.strip()[:80]}")
-                    break
-    # Duplicate 6-line blocks touching changed files
-    blocks: Dict[Tuple[str, ...], List[Tuple[str, int]]] = defaultdict(list)
-    for root, dirs, names in os.walk(repo):
-        dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS)
-        for fn in sorted(names):
-            if not fn.endswith(CODE_SUFFIXES):
-                continue
-            full = Path(root) / fn
-            rel = full.relative_to(repo).as_posix()
-            normed = []
-            for idx, ln in enumerate(full.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
-                s = ln.strip()
-                if s and not s.startswith(("#", "//", "/*", "*")):
-                    normed.append((idx, re.sub(r"\s+", " ", s)))
-            for i in range(max(0, len(normed) - DUP_WINDOW + 1)):
-                chunk = tuple(normed[j][1] for j in range(i, i + DUP_WINDOW))
-                if sum(len(x) for x in chunk) >= 90:
-                    blocks[chunk].append((rel, normed[i][0]))
-    touched = set(code_changed)
-    for locs in blocks.values():
-        if len(locs) >= 2 and any(r in touched for r, _ in locs):
-            violations.append(f"duplicate {DUP_WINDOW}-line block: {locs[0][0]}:{locs[0][1]} and {locs[1][0]}:{locs[1][1]}")
-    return violations
+def _notice_checker(data: Dict[str, object]) -> None:
+    """Say when factory-kit judges with other code rules than these. It fails nothing."""
+    theirs = data.get("code_rules_sha")
+    if theirs and theirs != code_rules.checker_sha():
+        print("notice: update craft-kit, its code rules differ from factory-kit's")
 
 
 def run_suite(repo: Path, cmd: str) -> List[str]:
@@ -632,13 +536,13 @@ def main(argv: Optional[List[str]] = None) -> int:
         return _handle_ask_clarification(repo, mpath, data, cur, baseline)
     if a.orders_ready:
         return _handle_orders_ready(repo, mpath, data, cur, baseline)
-    base_head = str(baseline.get("head") or "")
+    _notice_checker(data)
 
     problems: List[str] = []
     problems.extend(f"tamper: {x}" for x in check_tamper(repo, baseline))
     app, app_issues = check_app(repo)
     problems.extend(app_issues)
-    problems.extend(f"ratchet: {x}" for x in check_ratchets(repo, base_head))
+    problems.extend(f"ratchet: {x}" for x in check_ratchets(repo, cur))
     if not a.skip_suite and app is not None and app.get("suite"):
         problems.extend(f"suite: {x}" for x in run_suite(repo, str(app["suite"])))
 
