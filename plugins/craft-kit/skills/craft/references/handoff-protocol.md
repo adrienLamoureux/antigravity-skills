@@ -1,4 +1,4 @@
-# `.handoff/` Protocol (Shared with `factory-kit` 1.2.0)
+# `.handoff/` Protocol (Shared with `factory-kit` 1.2.1)
 
 | Path | Owner | Purpose |
 |---|---|---|
@@ -14,7 +14,7 @@
 | `.handoff/contractor.md` | Script (`factory-kit`, optional) | Exists only while a contractor is offered. Order format, rules, batches left in this round |
 | `.handoff/work-orders/<nn>-<slug>.json` | Engineering (`craft-kit`, optional) | One work order per piece, at most 8 per batch |
 | `.handoff/work-orders/results.md` | Script (`factory-kit`) | Per order: status, who, commit, note, and the contractor's unchecked words |
-| `.handoff/work-orders/done/` | Script (`factory-kit`) | Order files of the batches that have run |
+| `.handoff/work-orders/done/` | Script (`factory-kit`) | Order files of the batches that have run, and `<id>.md`, a review too long for `results.md` |
 | `.handoff/work-orders/held/` | Script (`assign_orders.py`) | Orders not in this batch: yours to build, or waiting |
 | `.handoff/labels.json` | Engineering (`order-writer`) | Level, needs, and reason per order, read by `assign_orders.py` |
 | `.handoff/design-review.md` | Script (`factory-kit`) for a `design` order, else Engineering | The design check (step 2 of the `architect` skill says when to trust it) |

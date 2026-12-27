@@ -142,13 +142,14 @@ def read_auditor_models() -> Dict[str, str]:
 
 
 def _format_auditor_models(models: Dict[str, str]) -> str:
-    return _format_jobs((("Opus", "architecture review"), ("Carbon", "architecture review if Opus is refused or out of quota"),
-                         ("Sonnet", "security audit"), ("Neon", "every other review")), models)
+    return _format_jobs((("Opus", "architecture review"), ("Carbon", "health check, or design check of critical work, if Opus is refused or out of quota"),
+                         ("Sonnet", "security audit"), ("Neon", "every other review, or design check of other work if Opus is refused or out of quota")), models)
 
 
 def _format_other_models(models: Dict[str, str]) -> str:
     return _format_jobs((("Helium", "order writing, building, tests"),
-                         ("Neon", "critical orders and pieces, rewriting a returned order"),
+                         ("Neon", "architecture, critical orders and pieces, rewriting a returned order"),
+                         ("Carbon", "architecture of critical work"),
                          ("Hydrogen", "assigning what the script leaves open")), models)
 
 
