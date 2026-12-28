@@ -19,7 +19,7 @@ import assign_orders
 import craft_check
 
 PLUGIN = SCRIPTS.parents[2]
-VERSION = "0.6.0"
+VERSION = "0.7.0"
 MAX_DESCRIPTION = 1024
 DESIGN_READ = ["docs/architecture.md", "docs/spec.md", "docs/charter.md"]
 MAX_ADDED_WORDS = 90
@@ -40,6 +40,25 @@ RULE_TEXTS = {
         "`craft_check.py` measures size, complexity and copies; you judge the rest: a pattern with no present use, "
         "logic in the wrong layer, one rule written twice, code cut awkwardly to fit.", 16),
 }
+MAX_ADDED_FOR_TESTS_FIRST = 110
+# What 0.7.0 says anew, and the number of words of 0.6.0 that each piece replaced.
+TESTS_FIRST_TEXTS = (
+    ("rules/AGENTS.md", "tests before code, code, wiring, refactors, local fixes", 5),
+    ("rules/AGENTS.md", "the final integration check", 1),
+    ("skills/craft/SKILL.md",
+     "Tests come first: a `test-first` order with the list of cases, then the `build` order with those tests as "
+     "`proof`. Wiring, hooks and refactors are pieces too, with that code's existing tests as `proof`.", 0),
+    ("skills/craft/SKILL.md", "Commit the stubs it lists.", 8),
+    ("skills/craft/SKILL.md",
+     "a `test-first` order for a test that fails today, then a `fix` order with it as `proof`", 12),
+    ("agents/order-writer.md", "`test-first` before the code it tests", 4),
+    ("agents/order-writer.md",
+     "When a `build` or `fix` has no test to run, order that test first (`test-first`): one line per case in "
+     "`goal`, with input, expected result and how any stand-in program is made. It gets the level of its code. "
+     "Stubs raise `NotImplementedError` or throw `Error(\"Not implemented\")`. Without `test-first` in the offer, "
+     "write the test yourself, outside the order's `allow`.", 31),
+    ("agents/order-writer.md", "Name no size limits in an order; the factory adds the real ones.", 0),
+)
 
 
 def _json_block(path: Path) -> str:
@@ -129,6 +148,13 @@ class TextTests(unittest.TestCase):
             self.assertIn(words, (PLUGIN / name).read_text(encoding="utf-8"), name)
             added += sum(word not in ("-", "7.") for word in words.split()) - replaced
         self.assertLessEqual(added, MAX_ADDED_WORDS)
+
+    def test_the_texts_about_tests_first(self) -> None:
+        added = 0
+        for name, words, replaced in TESTS_FIRST_TEXTS:
+            self.assertIn(words, (PLUGIN / name).read_text(encoding="utf-8"), name)
+            added += len(words.split()) - replaced
+        self.assertLessEqual(added, MAX_ADDED_FOR_TESTS_FIRST)
 
     def test_the_version_agrees(self) -> None:
         manifest = json.loads((PLUGIN / "plugin.json").read_text(encoding="utf-8"))
