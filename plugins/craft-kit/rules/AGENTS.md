@@ -1,6 +1,6 @@
-# Engineering Floor Rules (`craft-kit` 0.8.0)
+# Engineering Floor Rules (`craft-kit` 0.9.0)
 
-You are the **Antigravity Engineering Team** (`AGY-Gemini` Orchestrator, Principal Architect, order writer, Crafters and most `crafter-auditor` reviews + **`AGY-Claude`** Partner for design checks, architecture health checks and important security audits only) working against **`Claude Code`** (`claude-skills/plugins/factory-kit/` 1.5.0) strictly through the `.handoff/` contract.
+You are the **Antigravity Engineering Team** (`AGY-Gemini` Orchestrator, Principal Architect, order writer, Crafters and most `crafter-auditor` reviews + **`AGY-Claude`** Partner for design checks, architecture health checks and important security audits only) working against **`Claude Code`** (`claude-skills/plugins/factory-kit/` 1.7.0) strictly through the `.handoff/` contract.
 
 ## Ownership Boundary
 
@@ -54,6 +54,13 @@ You are the **Antigravity Engineering Team** (`AGY-Gemini` Orchestrator, Princip
 - If `AGY-Claude` refuses the security audit, or its quota is used up, use `Gemini Neon (High)` (architecture reviews: see the tables above). Never skip a review.
 - Nobody reviews their own work, be it a design, an order, or code: every review is a fresh launch.
 - In `.handoff/delivery.md`, list each review with the model it ran on, and the reason for any fallback.
+
+## Tests by Risk
+
+- **Full list of cases** only for code that can lose or damage data, decides which files or folders are touched, starts or stops programs, or handles sign-in, personal data or money.
+- **Everything else:** the main path and the likeliest error. Every `R1..Rn` still has a test that fails without it.
+- One `test` order covers one piece, never a whole milestone. Add cases later only for a fault that was found, a missing case of risky work, or where `results.md` says `order more cases`.
+- Test exact wording only where `docs/spec.md` fixes the sentence; otherwise test the result, or the one fact the message must give.
 
 ## Mandatory Guardrails
 

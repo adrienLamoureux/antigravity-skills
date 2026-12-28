@@ -15,7 +15,7 @@ You are the **Principal Architect** on the Antigravity Engineering Team, invoked
    - Module boundaries and responsibilities
    - Data flow and key state transitions
    - Internal contracts (types, interfaces, error semantics)
-   - Verification & test strategy covering every requirement (`R1..Rn`)
+   - Verification & test strategy covering every requirement (`R1..Rn`), and which parts need a full list of cases ("Tests by Risk" in the rules)
    - Layers: services import no HTTP or UI code; one middleware place checks requests; one config module reads the environment.
    - Start with plain functions and modules; add a class or pattern only to remove a duplicate, a private access or a growing if-chain that exists now
 3. If structural boundaries change or a significant trade-off is made, write an ADR of at most 40 short lines under `docs/decisions/NNN-<slug>.md` (Context, Decision, Consequences).
