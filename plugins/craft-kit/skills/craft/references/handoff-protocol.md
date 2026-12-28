@@ -1,4 +1,4 @@
-# `.handoff/` Protocol (Shared with `factory-kit` 1.4.0)
+# `.handoff/` Protocol (Shared with `factory-kit` 1.5.0)
 
 | Path | Owner | Purpose |
 |---|---|---|
@@ -15,6 +15,7 @@
 | `.handoff/contractor.md` | Script (`factory-kit`, optional) | Exists only while a contractor is offered. Order format, rules, batches left in this round |
 | `.handoff/work-orders/<nn>-<slug>.json` | Engineering (`craft-kit`, optional) | One work order per piece, at most 8 per batch |
 | `.handoff/work-orders/results.md` | Script (`factory-kit`) | Per order: status, who, commit, note, and the contractor's unchecked words |
+| `.handoff/work-orders/decisions.md` | Script (`factory-kit`, optional) | What was decided about returned and split pieces, and why |
 | `.handoff/work-orders/done/` | Script (`factory-kit`) | Order files of the batches that have run, and `<id>.md`, a review too long for `results.md` |
 | `.handoff/work-orders/held/` | Script (`assign_orders.py`) | Orders not in this batch: yours to build, or waiting |
 | `.handoff/labels.json` | Engineering (`order-writer`) | Level, needs, and reason per order, read by `assign_orders.py` |
@@ -23,6 +24,7 @@
 | `.handoff/delivery.md` | Engineering (`craft-kit`) | Summary, requirement-to-test mapping, commands run, optional UX/security notes |
 | `.handoff/ux-evidence/` | Engineering (`craft-kit`, UI only) | Captured desktop/mobile screenshots, console/network logs, a11y snapshot |
 | `.handoff/ux-review.md` | Engineering (`craft-kit`, UI only) | **`AGY-Gemini`** technical UI/a11y verdict (`READY` / `FIX-FIRST`) |
+| `.handoff/check-report.md` | Engineering (`craft-kit`) | Written in a turn that started in `orders-done`, at most 40 lines: checked (which commits), changed, open, who reviewed what |
 | `.handoff/verdict.md` | Client (`factory-kit`) | `ACCEPTED` or `REJECTED` with observable failures |
 
 State transitions owned by **`craft-kit`** (`AGY-Gemini` Orchestrator):
