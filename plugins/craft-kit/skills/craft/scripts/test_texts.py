@@ -19,7 +19,7 @@ import assign_orders
 import craft_check
 
 PLUGIN = SCRIPTS.parents[2]
-VERSION = "0.8.0"
+VERSION = "0.9.0"
 MAX_DESCRIPTION = 1024
 DESIGN_READ = ["docs/architecture.md", "docs/spec.md", "docs/charter.md"]
 MAX_ADDED_WORDS = 90
@@ -69,6 +69,37 @@ RETURNED_BULLETS = (
     "original in `work-orders/done/` asks.",
     "   - Never order a review of a file the contractor wrote (`git log --grep 'Factory-Contractor: Vibe' -- "
     "<file>` prints a commit): it comes back undone. Your own auditor reads it.",
+)
+MAX_ADDED_FOR_RISK = 260
+# What 0.9.0 says about which tests to write.
+RISK_TEXTS = (
+    ("rules/AGENTS.md",
+     "## Tests by Risk\n\n"
+     "- **Full list of cases** only for code that can lose or damage data, decides which files or folders are "
+     "touched, starts or stops programs, or handles sign-in, personal data or money.\n"
+     "- **Everything else:** the main path and the likeliest error. Every `R1..Rn` still has a test that fails "
+     "without it.\n"
+     "- One `test` order covers one piece, never a whole milestone. Add cases later only for a fault that was "
+     "found, a missing case of risky work, or where `results.md` says `order more cases`.\n"
+     "- Test exact wording only where `docs/spec.md` fixes the sentence; otherwise test the result, or the one "
+     "fact the message must give.\n\n"
+     "## Mandatory Guardrails"),
+    ("agents/order-writer.md",
+     "outside the order's `allow`. Choose the cases by \"Tests by Risk\" in the rules; no `test` order covers a "
+     "whole milestone."),
+    ("agents/architect.md",
+     "   - Verification & test strategy covering every requirement (`R1..Rn`), and which parts need a full list "
+     "of cases (\"Tests by Risk\" in the rules)\n"),
+    ("agents/crafter-auditor.md",
+     "   - Confirm every `R1..Rn` has a test that would fail without it and no tampered files"),
+    ("agents/crafter-auditor.md",
+     " Judge the number of cases by \"Tests by Risk\" in the rules: flag a requirement with no test or a missing "
+     "case of risky work, and never ask for more.\n"),
+    ("skills/craft/SKILL.md",
+     "   - **Test authoring** (\"Tests by Risk\" in the rules): never by the Crafter that wrote the code"),
+    ("skills/craft/SKILL.md",
+     " List the cases that \"Tests by Risk\" in the rules asks for; no `test` order covers a whole milestone.\n"),
+    ("skills/craft/SKILL.md", "that adds the cases missing by \"Tests by Risk\" in a new file"),
 )
 
 
@@ -166,6 +197,15 @@ class TextTests(unittest.TestCase):
             self.assertIn(words, (PLUGIN / name).read_text(encoding="utf-8"), name)
             added += len(words.split()) - replaced
         self.assertLessEqual(added, MAX_ADDED_FOR_TESTS_FIRST)
+
+    def test_the_texts_about_tests_by_risk(self) -> None:
+        for name, words in RISK_TEXTS:
+            self.assertIn(words, (PLUGIN / name).read_text(encoding="utf-8"), name)
+        self.assertLessEqual(sum(len(words.split()) for _, words in RISK_TEXTS), MAX_ADDED_FOR_RISK)
+        for path in PLUGIN.rglob("*.md"):
+            text = path.read_text(encoding="utf-8")
+            for old in ("non-trivial test coverage", "edge-case suite"):
+                self.assertNotIn(old, text, path)
 
     def test_returned_pieces_are_already_decided(self) -> None:
         craft = (PLUGIN / "skills/craft/SKILL.md").read_text(encoding="utf-8").splitlines()

@@ -1,11 +1,11 @@
-# craft-kit (0.8.0)
+# craft-kit (0.9.0)
 
-Autonomous Engineering Orchestrator plugin for **`factory-kit` 1.5.0** (`claude-skills`).
+Autonomous Engineering Orchestrator plugin for **`factory-kit` 1.7.0** (`claude-skills`).
 
 - **`AGY-Gemini` Orchestrator**: sole Engineering Lead — self-triages architecture (`/architect` on Neon High; Carbon High for critical work), optional pre-spec `/research` spikes, task decomposition, implementation crafter and Round 2+ remediation dispatch (`Helium` / `Neon`), `needs-clarification` pushback, and monitoring on branch `factory/<mid>`.
 - **Reviews (`AGY-Gemini`)**: read-only `crafter-auditor` reviews on `Neon` (research risk, pre-delivery, UX, contractor commits).
 - **`AGY-Claude` Partner**: only the design check of critical work or without a contractor, the architecture health check (`Opus`, High; Carbon High if refused), and a security/privacy/license/ops audit (`Sonnet`) when a milestone needs one. Its weekly quota is tiny, so it never gets tests or code.
-- **Contractor (Vibe, optional)**: while `.handoff/contractor.md` exists, Vibe checks the design and builds first. The `order-writer` agent writes the orders, `assign_orders.py` picks who builds each piece, `factory-kit` runs the batch, one `AGY-Gemini` audit covers each batch, and findings go back to Vibe as fix orders. Without that file your own crafters do all the work, so it also works with `factory-kit` 1.0. With `factory-kit` 1.0 or 1.1 the design check falls back to `AGY-Claude` Opus.
+- **Contractor (Vibe, optional)**: while `.handoff/contractor.md` exists, Vibe checks the design and builds first. The `order-writer` agent writes the orders, `assign_orders.py` picks who builds each piece, `factory-kit` runs the batch, one `AGY-Gemini` audit covers each batch, and findings go back to Vibe as fix orders. Without that file your own crafters do all the work, so it also works with `factory-kit` 1.0. With `factory-kit` 1.0 or 1.1 the design check falls back to `AGY-Claude` Opus. Tests follow the risk: full lists of cases only for risky work ("Tests by Risk" in the rules).
 - **`Claude Code` (`factory-kit`)**: never assumes or prescribes internal Engineering roles, models, or stages — communicates strictly via `.handoff/`.
 
 Every launch names its model. `craft_status.py` prints the current names, so none is hardcoded here. Who does which step, on which model and effort, is set in [rules/AGENTS.md](rules/AGENTS.md).
