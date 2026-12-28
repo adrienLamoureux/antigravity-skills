@@ -1,6 +1,6 @@
-# craft-kit (0.7.0)
+# craft-kit (0.8.0)
 
-Autonomous Engineering Orchestrator plugin for **`factory-kit` 1.4.0** (`claude-skills`).
+Autonomous Engineering Orchestrator plugin for **`factory-kit` 1.5.0** (`claude-skills`).
 
 - **`AGY-Gemini` Orchestrator**: sole Engineering Lead — self-triages architecture (`/architect` on Neon High; Carbon High for critical work), optional pre-spec `/research` spikes, task decomposition, implementation crafter and Round 2+ remediation dispatch (`Helium` / `Neon`), `needs-clarification` pushback, and monitoring on branch `factory/<mid>`.
 - **Reviews (`AGY-Gemini`)**: read-only `crafter-auditor` reviews on `Neon` (research risk, pre-delivery, UX, contractor commits).

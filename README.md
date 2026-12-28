@@ -1,6 +1,6 @@
 # antigravity-skills
 
-Companion **Antigravity harness** plugin repository (`craft-kit` 0.7.0) pairing with **`claude-skills/plugins/factory-kit/` 1.4.0** strictly via the black-box `.handoff/` contract.
+Companion **Antigravity harness** plugin repository (`craft-kit` 0.8.0) pairing with **`claude-skills/plugins/factory-kit/` 1.5.0** strictly via the black-box `.handoff/` contract.
 
 | Actor | App / Quota Bucket | Ownership |
 |---|---|---|

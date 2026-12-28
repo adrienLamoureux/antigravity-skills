@@ -19,7 +19,7 @@ import assign_orders
 import craft_check
 
 PLUGIN = SCRIPTS.parents[2]
-VERSION = "0.7.0"
+VERSION = "0.8.0"
 MAX_DESCRIPTION = 1024
 DESIGN_READ = ["docs/architecture.md", "docs/spec.md", "docs/charter.md"]
 MAX_ADDED_WORDS = 90
@@ -58,6 +58,17 @@ TESTS_FIRST_TEXTS = (
      "Stubs raise `NotImplementedError` or throw `Error(\"Not implemented\")`. Without `test-first` in the offer, "
      "write the test yourself, outside the order's `allow`.", 31),
     ("agents/order-writer.md", "Name no size limits in an order; the factory adds the real ones.", 0),
+)
+# Returned pieces are decided before AGY sees them: the three bullets of step 6.
+RETURNED_BULLETS = (
+    "   - `returned` or `refused`: this piece is yours now; `decisions.md`, if present, says why. Do not order it "
+    "again as it was: a Helium Crafter builds it (Neon only as the \"Building\" row says). When its design or "
+    "interface was the problem, settle that first; it may then go out as a new order under a new number while "
+    "`contractor.md` exists.",
+    "   - `split`: the orders named in `decisions.md` replaced it. Check that together they do all that the "
+    "original in `work-orders/done/` asks.",
+    "   - Never order a review of a file the contractor wrote (`git log --grep 'Factory-Contractor: Vibe' -- "
+    "<file>` prints a commit): it comes back undone. Your own auditor reads it.",
 )
 
 
@@ -155,6 +166,11 @@ class TextTests(unittest.TestCase):
             self.assertIn(words, (PLUGIN / name).read_text(encoding="utf-8"), name)
             added += len(words.split()) - replaced
         self.assertLessEqual(added, MAX_ADDED_FOR_TESTS_FIRST)
+
+    def test_returned_pieces_are_already_decided(self) -> None:
+        craft = (PLUGIN / "skills/craft/SKILL.md").read_text(encoding="utf-8").splitlines()
+        for bullet in RETURNED_BULLETS:
+            self.assertIn(bullet, craft)
 
     def test_the_version_agrees(self) -> None:
         manifest = json.loads((PLUGIN / "plugin.json").read_text(encoding="utf-8"))
