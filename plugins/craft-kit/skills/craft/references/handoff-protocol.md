@@ -1,4 +1,4 @@
-# `.handoff/` Protocol (Shared with `factory-kit` 1.7.0)
+# `.handoff/` Protocol (Shared with `factory-kit` 1.8.0)
 
 | Path | Owner | Purpose |
 |---|---|---|
@@ -24,7 +24,7 @@
 | `.handoff/delivery.md` | Engineering (`craft-kit`) | Summary, requirement-to-test mapping, commands run, optional UX/security notes |
 | `.handoff/ux-evidence/` | Engineering (`craft-kit`, UI only) | Captured desktop/mobile screenshots, console/network logs, a11y snapshot |
 | `.handoff/ux-review.md` | Engineering (`craft-kit`, UI only) | **`AGY-Gemini`** technical UI/a11y verdict (`READY` / `FIX-FIRST`) |
-| `.handoff/check-report.md` | Engineering (`craft-kit`) | Written in a turn that started in `orders-done`, at most 40 lines: checked (which commits), changed, open, who reviewed what |
+| `.handoff/check-report.md` | Engineering (`craft-kit`) | Written in a turn that started in `orders-done`, at most 40 lines: checked (which commits), changed, open, who reviewed what, why a third batch if one is ordered |
 | `.handoff/verdict.md` | Client (`factory-kit`) | `ACCEPTED` or `REJECTED` with observable failures |
 
 State transitions owned by **`craft-kit`** (`AGY-Gemini` Orchestrator):

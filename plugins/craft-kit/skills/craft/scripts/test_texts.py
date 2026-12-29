@@ -19,7 +19,7 @@ import assign_orders
 import craft_check
 
 PLUGIN = SCRIPTS.parents[2]
-VERSION = "0.9.0"
+VERSION = "0.10.0"
 MAX_DESCRIPTION = 1024
 DESIGN_READ = ["docs/architecture.md", "docs/spec.md", "docs/charter.md"]
 MAX_ADDED_WORDS = 90
@@ -100,6 +100,20 @@ RISK_TEXTS = (
     ("skills/craft/SKILL.md",
      " List the cases that \"Tests by Risk\" in the rules asks for; no `test` order covers a whole milestone.\n"),
     ("skills/craft/SKILL.md", "that adds the cases missing by \"Tests by Risk\" in a new file"),
+)
+
+# What 0.10.0 says about how many batches of work orders a round may take.
+FEW_BATCHES_TEXTS = (
+    ("rules/AGENTS.md",
+     "- **Few batches.** Plan one batch per milestone round, two at most; a batch that holds only the `design` "
+     "order does not count. Settle the interfaces first, then order at once everything the design allows, one file "
+     "or one test file per order. A second batch is only for work that truly depends on the first or did not fit in "
+     "it, together with all fixes. In a check, make small fixes yourself when that avoids another batch. A third "
+     "batch needs its reason in `.handoff/check-report.md`. Never skip a check, a review or a needed fix to save a "
+     "batch.\n"),
+    ("skills/craft/SKILL.md",
+     "Order a second batch (step 5) only as \"Few batches\" in the rules allows, and a third only with its reason "
+     "in `.handoff/check-report.md`. Once `contractor.md` is gone, your Crafters build the rest."),
 )
 
 
@@ -211,6 +225,12 @@ class TextTests(unittest.TestCase):
         craft = (PLUGIN / "skills/craft/SKILL.md").read_text(encoding="utf-8").splitlines()
         for bullet in RETURNED_BULLETS:
             self.assertIn(bullet, craft)
+
+    def test_the_texts_about_few_batches(self) -> None:
+        for name, words in FEW_BATCHES_TEXTS:
+            self.assertIn(words, (PLUGIN / name).read_text(encoding="utf-8"), name)
+        for path in PLUGIN.rglob("*.md"):
+            self.assertNotIn("in the next batch", path.read_text(encoding="utf-8"), path)
 
     def test_the_version_agrees(self) -> None:
         manifest = json.loads((PLUGIN / "plugin.json").read_text(encoding="utf-8"))
