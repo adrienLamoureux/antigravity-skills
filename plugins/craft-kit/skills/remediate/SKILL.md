@@ -18,7 +18,7 @@ Address every observable failure listed in `.handoff/verdict.md` at its root cau
 3. For each failed `SCENARIO:`, tamper violation, suite failure, or ratchet violation:
    - Reproduce the issue locally first.
    - Add a focused regression test covering the real requirement (do NOT hard-code expected outputs).
-   - If `.handoff/contractor.md` exists and this is round 2, hand each **localized** fix to the contractor with your committed regression test as its `proof`: follow "Work Orders" in `../craft/SKILL.md`. Reproducing the failure, finding the root cause, and cross-module or sensitive fixes stay with you.
+   - If `.handoff/contractor.md` exists and this is round 2, hand the **localized** fixes to the contractor in one batch, each with your committed regression test as its `proof`: follow "Work Orders" in `../craft/SKILL.md`. Reproducing the failure, finding the root cause, and cross-module or sensitive fixes stay with you.
    - Fix the root cause cleanly while respecting `docs/charter.md`, `docs/spec.md`, protected folders (including `.factory/`), and all pre-existing tests.
 4. On UI (`web` / `react`) milestones where UI changed, re-capture `.handoff/ux-evidence/` and re-run the **`AGY-Gemini` (Neon)** Engineering UX Review (`crafter-auditor` with `Model` set) into `.handoff/ux-review.md`.
 5. Update `.handoff/delivery.md` with what changed in this round.
