@@ -19,7 +19,7 @@ import assign_orders
 import craft_check
 
 PLUGIN = SCRIPTS.parents[2]
-VERSION = "0.10.0"
+VERSION = "0.11.0"
 MAX_DESCRIPTION = 1024
 DESIGN_READ = ["docs/architecture.md", "docs/spec.md", "docs/charter.md"]
 MAX_ADDED_WORDS = 90
@@ -114,6 +114,23 @@ FEW_BATCHES_TEXTS = (
     ("skills/craft/SKILL.md",
      "Order a second batch (step 5) only as \"Few batches\" in the rules allows, and a third only with its reason "
      "in `.handoff/check-report.md`. Once `contractor.md` is gone, your Crafters build the rest."),
+)
+
+
+# What 0.11.0 says the brief can give to others, and where each text makes its old demand conditional.
+WHO_DOES_WHAT = ("**Reviews: Claude Code**", "**Failed orders: Claude Code**", "**Screen tests: the contractor**",
+                 "**New conversation after the design check**")
+UNLESS_REVIEWED = "unless the brief says **Reviews: Claude Code**"
+CONDITIONS = (
+    ("rules/AGENTS.md", f"covers a batch's contractor commits, {UNLESS_REVIEWED}."),
+    ("skills/craft/SKILL.md", f"`done` with a commit: {UNLESS_REVIEWED},"),
+    ("skills/craft/SKILL.md", f"on every delivery, {UNLESS_REVIEWED}."),
+    ("skills/craft/SKILL.md", "and the brief names no **New conversation after the design check**"),
+    ("skills/craft/SKILL.md", "`# Review by Claude Code: <mid> round <n>, final`"),
+    ("skills/remediate/SKILL.md", f"a pre-delivery side review, {UNLESS_REVIEWED}"),
+    ("skills/architect/SKILL.md", "when the brief names **New conversation after the design check**"),
+    ("agents/crafter-auditor.md", "are not launched when the brief says **Reviews: Claude Code**"),
+    ("skills/craft/references/delivery-template.md", "when the brief says **Reviews: Claude Code**"),
 )
 
 
@@ -231,6 +248,15 @@ class TextTests(unittest.TestCase):
             self.assertIn(words, (PLUGIN / name).read_text(encoding="utf-8"), name)
         for path in PLUGIN.rglob("*.md"):
             self.assertNotIn("in the next batch", path.read_text(encoding="utf-8"), path)
+
+    def test_the_texts_about_who_does_what(self) -> None:
+        rules = (PLUGIN / "rules/AGENTS.md").read_text(encoding="utf-8")
+        section = rules.split("## Who Does What (Last Section of the Brief)\n")[1].split("\n## ")[0]
+        self.assertIn("when that section is missing, stays as the other rules say", section)
+        for name in WHO_DOES_WHAT:
+            self.assertIn(f"- {name}: ", section)
+        for name, words in CONDITIONS:
+            self.assertIn(words, (PLUGIN / name).read_text(encoding="utf-8"), name)
 
     def test_the_version_agrees(self) -> None:
         manifest = json.loads((PLUGIN / "plugin.json").read_text(encoding="utf-8"))

@@ -17,6 +17,7 @@ from typing import Dict, List, Optional
 HANDOFF_DIR = ".handoff"
 MILESTONE_FILE = "milestone.json"
 CONTRACTOR_FILE = "contractor.md"
+REVIEW_FILE = "claude-review.md"
 EFFORTS = {"Opus": "High", "Carbon": "High", "Sonnet": "Medium", "Neon": "High",
            "Helium": "Medium", "Hydrogen": "Medium"}  # the rule is in rules/AGENTS.md
 PARTNER_MARKERS = ("partner", "third", "3p", "claude", "anthropic", "gpt", "openai")
@@ -161,6 +162,13 @@ def _format_jobs(jobs: tuple, models: Dict[str, str]) -> str:
     )
 
 
+def _orders_done_next(repo: Path, cur: dict) -> str:
+    skill = "/remediate" if cur["round"] > 1 else "/craft"
+    review = f"{HANDOFF_DIR}/{REVIEW_FILE}"
+    also = f" and {review}" if (repo / review).is_file() else ""
+    return f"read .handoff/work-orders/results.md{also} and go on with {skill}"
+
+
 def main(argv: Optional[list] = None) -> int:
     p = argparse.ArgumentParser(prog="craft_status.py", description="Inspect .handoff/ status and agy quota pools")
     p.add_argument("repo")
@@ -210,8 +218,7 @@ def main(argv: Optional[list] = None) -> int:
     elif cur["state"] == "orders-ready":
         print("next: factory-kit -> runs the work orders; end your turn")
     elif cur["state"] == "orders-done":
-        skill = "/remediate" if cur["round"] > 1 else "/craft"
-        print(f"next: AGY-Gemini Orchestrator -> read .handoff/work-orders/results.md and go on with {skill}")
+        print(f"next: AGY-Gemini Orchestrator -> {_orders_done_next(repo, cur)}")
     if (repo / HANDOFF_DIR / CONTRACTOR_FILE).is_file():
         print("contractor: offered -> read .handoff/contractor.md")
     if pools is not None:

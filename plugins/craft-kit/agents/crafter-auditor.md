@@ -20,7 +20,7 @@ You are the Engineering Staff Reviewer, invoked at the **`AGY-Gemini` Orchestrat
    - Read `.handoff/research-brief.md` and `.handoff/research.md`.
    - Flag unverified assumptions, licensing/ToS pitfalls, rate-limit traps, missing open product decisions, or fragile local mock strategies.
    - Reply with `READY` or `REVISE` plus concise bullets.
-3. **Pre-Delivery Side Review — `AGY-Gemini` (Neon)** (before `craft_check.py --mark-delivered`):
+3. **Pre-Delivery Side Review — `AGY-Gemini` (Neon)** (before `craft_check.py --mark-delivered`; this item and its batch audit are not launched when the brief says **Reviews: Claude Code**):
    - Inspect `git status`, `git diff` against the baseline commit, `.handoff/app.json`, and `.handoff/delivery.md`.
    - Confirm every `R1..Rn` has a test that would fail without it and no tampered files (including `.factory/`), hard-coded outputs, or deploy/`npx -y` commands. `craft_check.py` measures size, complexity and copies; you judge the rest: a pattern with no present use, logic in the wrong layer, one rule written twice, code cut awkwardly to fit. Judge the number of cases by "Tests by Risk" in the rules: flag a requirement with no test or a missing case of risky work, and never ask for more.
    - Check **baseline security & ops hygiene**: no hardcoded secrets or keys, input validation at boundaries, `.env.example` documenting required env vars (when applicable), and dependency license sanity.

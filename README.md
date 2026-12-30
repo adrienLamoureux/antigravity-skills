@@ -1,6 +1,6 @@
 # antigravity-skills
 
-Companion **Antigravity harness** plugin repository (`craft-kit` 0.10.0) pairing with **`claude-skills/plugins/factory-kit/` 1.8.0** strictly via the black-box `.handoff/` contract.
+Companion **Antigravity harness** plugin repository (`craft-kit` 0.11.0) pairing with **`claude-skills/plugins/factory-kit/` 1.9.0** strictly via the black-box `.handoff/` contract.
 
 | Actor | App / Quota Bucket | Ownership |
 |---|---|---|
@@ -8,7 +8,7 @@ Companion **Antigravity harness** plugin repository (`craft-kit` 0.10.0) pairing
 | **`AGY-Gemini`** (`craft-kit` 0.5) | Google Antigravity (Google AI Pro native Gemini bucket) | **Engineering Lead, Research, Implementation, Tests & most Reviews**: **Orchestrator** executes optional `/research` spikes, self-triages architecture (`Neon High`; `Carbon High` for critical work), decomposes work, dispatches implementation & Round 2+ remediation crafters (`Helium`/`Neon`), pushes back via `needs-clarification`, and monitors on `factory/<mid>`. |
 | **`AGY-Claude`** (`craft-kit` 0.5) | Google Antigravity (Google AI Pro separate Partner bucket, very small) | **Read-only reviews only** (`crafter-auditor`): on `Opus` (High), the design check of critical work or without a contractor and the architecture health check; on `Sonnet`, a Security/Privacy/License/Ops Audit when a milestone needs one. |
 
-When `factory-kit` offers a contractor (`.handoff/contractor.md`), **Vibe** checks the design and builds first. **`AGY-Gemini`** writes the work orders and assigns them, `factory-kit` runs them, one **`AGY-Gemini`** audit covers each batch, findings go back to Vibe as fix orders, and **`AGY-Gemini`** assembles the result. With `factory-kit` 1.0 or 1.1 the design check falls back to `AGY-Claude` Opus. The split of the work is set in [rules/AGENTS.md](plugins/craft-kit/rules/AGENTS.md).
+When `factory-kit` offers a contractor (`.handoff/contractor.md`), **Vibe** checks the design and builds first. **`AGY-Gemini`** writes the work orders and assigns them, `factory-kit` runs them, one **`AGY-Gemini`** audit covers each batch (unless the brief gives reviews to Claude Code), findings go back to Vibe as fix orders, and **`AGY-Gemini`** assembles the result. With `factory-kit` 1.0 or 1.1 the design check falls back to `AGY-Claude` Opus. The split of the work is set in [rules/AGENTS.md](plugins/craft-kit/rules/AGENTS.md).
 
 ## How It Interacts with `factory-kit` 1.2
 

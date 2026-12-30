@@ -33,7 +33,7 @@ The "Design check" row of the rules says who checks.
 ```
 
 3. Run `python3 -I ../craft/scripts/craft_check.py . --orders-ready`, then end your turn.
-4. Back in `orders-done`, `.handoff/design-review.md` is the contractor's answer only when `.handoff/work-orders/results.md` of this batch has the line `- answer: .handoff/design-review.md`; without it, any such file is old. Without that line, or when the answer's last line is neither `APPROVED` nor `REVISE`, the order came back undone: do not rewrite it, have the reviewer below check instead.
+4. Back in `orders-done` (a new conversation when the brief names **New conversation after the design check**: read the files), `.handoff/design-review.md` is the contractor's answer only when `.handoff/work-orders/results.md` of this batch has the line `- answer: .handoff/design-review.md`; without it, any such file is old. Without that line, or when the answer's last line is neither `APPROVED` nor `REVISE`, the order came back undone: do not rewrite it, have the reviewer below check instead.
 5. When the contractor's answer counts and the work is critical, before the design changes, also launch the reviewer on the same commit, without showing it the contractor's findings. Append its reply to the file under `## Second check: <model name>`.
 
 ### By the reviewer (`crafter-auditor`)

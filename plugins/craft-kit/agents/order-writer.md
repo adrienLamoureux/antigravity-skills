@@ -12,9 +12,10 @@ You turn pieces into work orders for a contractor that sees only committed files
 
 ## Procedure
 
-1. Read `.handoff/contractor.md` (the order format and limits: follow it exactly), `docs/spec.md`, `docs/architecture.md` (if present), and the code each piece needs.
+1. Read `.handoff/contractor.md` (the order format and limits: follow it exactly), `docs/spec.md`, `docs/architecture.md` (if present), and the code each piece needs: signatures first, and only the tests of the modules it changes.
 2. Write one order per piece named in your launch, to `.handoff/work-orders/<nn>-<slug>.json`. `<nn>` is a number not used yet in this milestone (look in `work-orders/`, `held/` and `done/`); orders run one after another by number, `test-first` before the code it tests. `allow` names one file or one test file, unless your launch names more for the piece.
    - Self-contained: names, signatures, edge cases, and expected results in `goal`; the files it needs in `read`. Name no size limits in an order; the factory adds the real ones.
+   - `"critical": true` or `false`: write this key only when `contractor.md` names it ("Who Does What" in the rules).
 3. Give each order that changes files a `proof` that really tests its piece. When a `build` or `fix` has no test to run, order that test first (`test-first`): one line per case in `goal`, with input, expected result and how any stand-in program is made. It gets the level of its code. Stubs raise `NotImplementedError` or throw `Error("Not implemented")`. Without `test-first` in the offer, write the test yourself, outside the order's `allow`. Choose the cases by "Tests by Risk" in the rules; no `test` order covers a whole milestone.
 4. Never ask the contractor for `chmod`: it cannot set the executable bit. For a program, create the executable stub (mode 100755) yourself and order only its content.
 5. Write `.handoff/labels.json` whole, one entry per order file in `work-orders/` and `work-orders/held/`, keyed by the file name without `.json`:

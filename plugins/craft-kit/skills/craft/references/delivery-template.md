@@ -43,6 +43,7 @@ Concise summary of what was built.
 
 ## Reviews
 - <review>: <model it ran on> (and why, after a fallback)
+- Claude Code's reviews, when the brief says **Reviews: Claude Code**: what became of each must-fix
 
 ## Architecture Decisions (ADRs)
 - Brief note on any key trade-off or boundary introduced.
