@@ -434,6 +434,33 @@ class OrdersTests(unittest.TestCase):
         self.assertEqual(self.run_check("--mark-delivered")[0], 0)
         self.assertEqual(self.state(), "delivered")
 
+    def test_the_critical_key_follows_the_offer(self) -> None:
+        offered = 'One more key is allowed: `"critical": true` or `"critical": false`\n'
+        cases = (
+            (False, ORDER, 0), (False, {**ORDER, "critical": False}, 1),
+            (True, {**ORDER, "critical": True}, 0), (True, {**ORDER, "critical": False}, 0),
+            (True, ORDER, 1), (True, {**ORDER, "critical": "no"}, 1), (True, {**ORDER, "critical": None}, 1),
+            (True, REVIEW, 0), (True, {**REVIEW, "critical": False}, 0),
+        )
+        for named, order, expected in cases:
+            with self.subTest(named=named, order=order):
+                self.offer.write_text(offered if named else "# A contractor is offered\n", encoding="utf-8")
+                self.state("ready-for-engineering")
+                self.put(order)
+                rc, out = self.run_check()
+                self.assertEqual(rc, expected, out)
+                if expected:
+                    self.assertIn('01-add-double.json\': "critical"', out)
+
+    def test_status_names_the_review_file_when_it_exists(self) -> None:
+        self.state("orders-done")
+        for expected in (False, True):
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                craft_status.main([str(self.repo), "--no-usage"])
+            self.assertEqual(".handoff/claude-review.md" in out.getvalue(), expected)
+            (self.repo / ".handoff/claude-review.md").write_text("# Review\n", encoding="utf-8")
+
     def test_status_says_who_is_next(self) -> None:
         cases = (("orders-ready", 1, "end your turn"), ("orders-done", 1, "/craft"), ("orders-done", 2, "/remediate"))
         for state, rnd, expected in cases:

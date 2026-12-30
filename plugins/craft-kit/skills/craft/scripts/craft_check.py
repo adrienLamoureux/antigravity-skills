@@ -32,6 +32,7 @@ from urllib.parse import urlparse
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # `python3 -I` leaves the script's folder out
 
 import code_rules
+import order_critical
 
 HANDOFF_DIR = ".handoff"
 MILESTONE_FILE = "milestone.json"
@@ -68,7 +69,6 @@ SEPARATOR_CHARS = set(";&|()")
 
 # Work orders: the same limits as factory-kit's work_orders.py, which has the last word.
 ORDER_KINDS = ("build", "test", "test-first", "fix", "review", "design")
-NEWER_KINDS = {"design": "launch the reviewer yourself", "test-first": "write those tests yourself"}
 READ_ONLY = ("review", "design")
 MAX_OFFER_BYTES = 64 * 1024
 ORDER_KEYS = {"version", "kind", "title", "goal", "allow", "read", "proof"}
@@ -422,8 +422,10 @@ def _check_order(path: Path, tracked: Set[str]) -> str:
     _require(raw is not None, "must be a regular file")
     _require(len(raw) <= MAX_ORDER_BYTES, f"is larger than {MAX_ORDER_BYTES // 1024} KB")
     order = json.loads(raw.decode("utf-8"))
-    _require(isinstance(order, dict) and set(order) == ORDER_KEYS,
+    _require(isinstance(order, dict) and set(order) - {order_critical.KEY} == ORDER_KEYS,
              "needs exactly the keys " + ", ".join(sorted(ORDER_KEYS)))
+    why = order_critical.problem(order, _offer(path.parents[1]))
+    _require(not why, why)
     _require(type(order["version"]) is int and order["version"] == 1, '"version" must be 1')
     _require(order["kind"] in ORDER_KINDS, '"kind" must be one of ' + ", ".join(ORDER_KINDS))
     read_only = order["kind"] in READ_ONLY
@@ -459,10 +461,8 @@ def _check_each(folder: Path, names: List[str], tracked: Set[str]) -> Tuple[List
     return problems, kinds
 
 
-def _check_offer(repo: Path, kinds: Set[str]) -> List[str]:
-    offer = _read_own(repo / HANDOFF_DIR / CONTRACTOR_FILE, limit=MAX_OFFER_BYTES) or b""
-    return [f"the offer takes no `{kind}` order: {instead}" for kind, instead in NEWER_KINDS.items()
-            if kind in kinds and f"`{kind}`".encode() not in offer]
+def _offer(handoff: Path) -> str:
+    return (_read_own(handoff / CONTRACTOR_FILE, limit=MAX_OFFER_BYTES) or b"").decode("utf-8", "replace")
 
 
 def check_orders(repo: Path) -> List[str]:
@@ -476,7 +476,7 @@ def check_orders(repo: Path) -> List[str]:
     problems = [] if len(names) <= MAX_ORDERS else [f"{len(names)} work orders: at most {MAX_ORDERS} at once"]
     tracked = {p for p in _git(repo, "ls-files", "-z").stdout.split("\0") if p}
     found, kinds = _check_each(folder, names, tracked)
-    return problems + found + _check_offer(repo, kinds)
+    return problems + found + order_critical.newer_kinds(kinds, _offer(folder.parent))
 
 
 def _handle_orders_ready(repo: Path, mpath: Path, data: dict, cur: dict, baseline: Dict[str, object]) -> int:

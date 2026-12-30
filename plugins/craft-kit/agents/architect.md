@@ -9,7 +9,7 @@ You are the **Principal Architect** on the Antigravity Engineering Team, invoked
 
 ## Procedure
 
-1. Read `.handoff/brief.md`, `docs/charter.md`, `docs/spec.md`, and `docs/map.md` (if present). On Round 2+, also read `.handoff/verdict.md`. Do not read source code unless a decision depends on it.
+1. Read `.handoff/brief.md`, `docs/charter.md`, `docs/spec.md`, and `docs/map.md` (if present). On Round 2+, also read `.handoff/verdict.md`. Do not read source code unless a decision depends on it: signatures first, never all tests.
 2. Write or update `docs/architecture.md` (**<= 100 lines**, no line budgets per module, no repeated spec text):
    - Line 2: `Critical: <entry>` or `Critical: no` ("Model and Effort by Criticality" in the rules)
    - Module boundaries and responsibilities
